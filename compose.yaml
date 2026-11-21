@@ -169,8 +169,6 @@ services:
     depends_on:
       authentik-bootstrap:
         condition: service_completed_successfully
-      infisical-render:
-        condition: service_completed_successfully
     volumes:
       - *local-ca-mount
       - type: bind
@@ -182,12 +180,6 @@ services:
       - type: bind
         source: ./data/dagu
         target: /var/lib/dagu
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./data/infisical/rendered
-        target: /run/infra-secrets
-        read_only: true
         bind:
           create_host_path: false
     healthcheck:
@@ -546,7 +538,7 @@ services:
       <<: *local-ca-environment
       SITE_URL: https://infisical.lan
       HTTPS_ENABLED: "true"
-    networks: [infisical-backend, infisical-web, infisical-api]
+    networks: [infisical-backend, infisical-web]
     expose: ["8080"]
     depends_on:
       pki-init:
@@ -567,70 +559,6 @@ services:
       timeout: 10s
       retries: 15
       start_period: 90s
-    logging: *default-logging
-
-  infisical-bootstrap:
-    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
-    entrypoint: [python, /bootstrap/bootstrap.py]
-    restart: "no"
-    environment:
-      INFISICAL_URL: http://infisical:8080
-      PYTHONDONTWRITEBYTECODE: "1"
-    networks: [infisical-api]
-    depends_on:
-      infisical:
-        condition: service_healthy
-    volumes:
-      - type: bind
-        source: ./infra/infisical
-        target: /bootstrap
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./data/bootstrap
-        target: /state
-        bind:
-          create_host_path: false
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    logging: *default-logging
-
-  infisical-render:
-    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
-    entrypoint: [python, /bootstrap/render.py]
-    restart: "no"
-    environment:
-      INFISICAL_URL: http://infisical:8080
-      PYTHONDONTWRITEBYTECODE: "1"
-    networks: [infisical-api]
-    depends_on:
-      infisical-bootstrap:
-        condition: service_completed_successfully
-    volumes:
-      - type: bind
-        source: ./infra/infisical
-        target: /bootstrap
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./data/bootstrap
-        target: /state
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./data/infisical/rendered
-        target: /rendered
-        bind:
-          create_host_path: false
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
     logging: *default-logging
 
   security-verify:
@@ -656,8 +584,8 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ./data/bootstrap
-        target: /state
+        source: ./data/bootstrap/admin-credentials.json
+        target: /state/admin-credentials.json
         read_only: true
         bind:
           create_host_path: false
@@ -708,8 +636,6 @@ networks:
   infisical-backend:
     internal: true
   infisical-web:
-    internal: true
-  infisical-api:
     internal: true
   verification:
     internal: true

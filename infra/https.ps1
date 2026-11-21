@@ -17,6 +17,7 @@ try {
     foreach ($relative in @(
         'data/pki/authority', 'data/pki/offline', 'data/pki/issuer',
         'data/pki/trust', 'data/pki/tls', 'data/nginx', 'data/dagu', 'data/security',
+        'data/infisical/postgres', 'data/infisical/redis',
         'data/windmill/postgres', 'data/windmill/worker-cache',
         'data/windmill/worker-logs', 'data/windmill/extra-cache'
     )) {
@@ -24,7 +25,6 @@ try {
     }
 
     & (Join-Path $PSScriptRoot 'services/authentik/init.ps1')
-    & (Join-Path $PSScriptRoot 'services/infisical/init.ps1')
     & (Join-Path $PSScriptRoot 'litellm/init.ps1')
 
     # Preserve existing databases and credentials, including on repeated runs.

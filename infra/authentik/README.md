@@ -19,7 +19,7 @@
 | Application policies | Единственный group binding на `infra-admins` для каждой панели |
 | Embedded outpost | Обе панели, публичный Authentik URL, без Docker/Kubernetes integration и Docker socket |
 
-Провайдеры используют host-only cookies, не включают `skip_path_regex`, не подставляют HTTP Basic credentials и не перехватывают `Authorization` Infisical. Browser UI и API-запросы UI Infisical проходят через один gateway. Машинный Infisical API вызывается по внутренней Docker-сети доверенными bootstrap/renderer-контейнерами, а не через публичное исключение `/api`.
+Провайдеры используют host-only cookies, не включают `skip_path_regex`, не подставляют HTTP Basic credentials и не перехватывают `Authorization` Infisical. Browser UI и API-запросы UI Infisical проходят через один gateway. Самописные bootstrap/renderer-контейнеры Infisical удалены; будущий машинный доступ настраивается пользователем отдельно. Публичного исключения `/api` для обхода gateway нет.
 
 Dagu с `auth.mode=none` предоставляет допущенному пользователю возможности общего экземпляра: группы viewer/operator не превращаются в роли Dagu. В Infisical после gateway остаётся собственный email/password login. Платный native OIDC/SAML Infisical не включается.
 
@@ -27,7 +27,7 @@ MFA не включается автоматически до регистрац
 
 ## Переменные и постоянные данные
 
-Файлы начальных секретов создаёт [инициализатор Authentik](../services/authentik/init.ps1), вызываемый общим [сценарием запуска](../https.ps1), в игнорируемом Git каталоге `data/bootstrap/`. Общие функции находятся в [services/bootstrap.ps1](../services/bootstrap.ps1). Инициализатор сохраняет существующие credentials и общую схему состояния; подготовка Infisical выполняется отдельно. Не публиковать содержимое начальных файлов в журналах и сообщениях.
+Файлы начальных секретов создаёт [инициализатор Authentik](../services/authentik/init.ps1), вызываемый общим [сценарием запуска](../https.ps1), в игнорируемом Git каталоге `data/bootstrap/`. Общие функции находятся в [services/bootstrap.ps1](../services/bootstrap.ps1). Инициализатор сохраняет существующие credentials и общую схему состояния; Infisical настраивается пользователем вручную. Не публиковать содержимое начальных файлов в журналах и сообщениях.
 
 | Контейнер | Входные данные |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Структура каталогов инфраструктуры
 
-Целевая организация кода и конфигураций внутри `infra/`, с учётом потенциального [стека](../product/Stack.md). Первыми перенесены CA, проверки HTTPS и доступа, начальная подготовка Authentik и Infisical и миграция HTTPS Windmill. Остальные сервисы пока находятся в прежних каталогах; таблица ниже отмечает этап переноса.
+Целевая организация кода и конфигураций внутри `infra/`, с учётом потенциального [стека](../product/Stack.md). Первыми перенесены CA, проверки HTTPS и доступа, начальная подготовка Authentik и миграция HTTPS Windmill. Самописная настройка и демоинтеграция Infisical затем удалены; он настраивается пользователем вручную. Остальные сервисы пока находятся в прежних каталогах; таблица ниже отмечает этап переноса.
 
 ## Структура
 
@@ -94,12 +94,12 @@ Dockerfile нужен, когда требуется собственная сб
 | Полный сценарий задания Windmill из `pki-client/` | [tests/e2e/windmill/](./tests/e2e/windmill/) | Перенесён |
 | `security/browser-smoke.py` и его тестовый образ | [tests/e2e/access/](./tests/e2e/access/) | Перенесены |
 | `security/tls-smoke.py` | [tests/integration/https/](./tests/integration/https/) | Перенесён; отдельный сервис проверки `tls-verify` |
-| Инициализация из `security/init.ps1` | [services/authentik/init.ps1](./services/authentik/init.ps1) и [services/infisical/init.ps1](./services/infisical/init.ps1) | Разделена; общие функции в [services/bootstrap.ps1](./services/bootstrap.ps1) |
+| Инициализация из `security/init.ps1` | [services/authentik/init.ps1](./services/authentik/init.ps1) | Подготовка Authentik сохранена; общий helper — [services/bootstrap.ps1](./services/bootstrap.ps1). Автоматическая подготовка аккаунта Infisical удалена |
 | `security/windmill-https.sql` | [services/windmill/migrations/https.sql](./services/windmill/migrations/https.sql) | Перенесена |
 | Остальные конфигурации и код сервисов на верхнем уровне `infra/` | Соответствующие каталоги `services/` | Следующий этап |
-| Unit-тесты существующего Python-кода Authentik и Infisical | Соответствующие каталоги внутри `tests/unit/` | Следующий этап |
+| Unit-тесты существующего Python-кода Authentik | Соответствующие каталоги внутри `tests/unit/` | Следующий этап. Скрипты Infisical и их тесты удалены |
 
-На первом этапе каталоги `services/authentik/` и `services/infisical/` содержат начальную подготовку, а `services/windmill/` — миграцию URL. Основной код и конфигурации этих сервисов ещё не перенесены. Существующие пути данных и имена контейнеров сохранены.
+Каталог `services/authentik/` содержит начальную подготовку, `services/infisical/` — [инструкцию ручной настройки](./services/infisical/README.md), а `services/windmill/` — миграцию URL. Основной код Authentik и конфигурации остальных сервисов ещё не перенесены. Infisical запускается штатными контейнерами без собственных API-скриптов и связи с Dagu.
 
 ## Границы
 

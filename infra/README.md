@@ -30,7 +30,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./infra/https.ps1
 docker compose ps
 ```
 
-Скрипт [https.ps1](https.ps1) создаёт каталоги данных и отсутствующие локальные секреты, инициализирует CA, выпускает сертификат и запускает Compose с ожиданием готовности. Повторный запуск сохраняет существующий CA, секреты и базы. Отдельные инструкции приложений: [Windmill](windmill/README.md), [LiteLLM](litellm/README.md). Файлы секретов исключены из Git.
+Скрипт [https.ps1](https.ps1) создаёт каталоги данных и отсутствующие локальные секреты Authentik, Windmill и LiteLLM, инициализирует CA, выпускает сертификат и запускает Compose с ожиданием готовности. Технические env-файлы Infisical подготавливаются отдельно; его аккаунты и проекты скрипт не создаёт. Повторный запуск сохраняет существующий CA, секреты и базы. Инструкции приложений: [Infisical](services/infisical/README.md), [Windmill](windmill/README.md), [LiteLLM](litellm/README.md). Файлы секретов исключены из Git.
 
 После первого запуска установите [root_ca.crt](../data/pki/trust/root_ca.crt) в Windows вручную по инструкции ниже. Выпуск и продление серверных сертификатов, reload nginx и доверие CA в контейнерах настраиваются автоматически; подробности — в [инструкции PKI](services/step-ca/README.md).
 
@@ -45,6 +45,7 @@ docker compose exec nginx nginx -s reload
 
 ## Первый вход
 
+- [Infisical](services/infisical/README.md): открыть [infisical.lan](https://infisical.lan), пройти существующий Authentik gateway и вручную создать администратора в первоначальном мастере. Проекты, секреты и машинные доступы настраиваются пользователем; их автоматическое создание отключено.
 - [Dagu](dagu/README.md): открыть [dagu.lan](https://dagu.lan); браузерный доступ защищён Authentik. Настройка учётных записей описана в [инструкции безопасности](authentik/README.md).
 - [Windmill](windmill/README.md): первый вход `admin@windmill.dev` / `changeme`; в мастере заменить стандартную учётную запись своими данными, проверить Base URL `https://windmill.lan`, затем создать workspace. Это пароль приложения, не пароль PostgreSQL.
 - [LiteLLM](litellm/README.md): открыть [litellm.lan/ui](https://litellm.lan/ui), логин `admin`, пароль — `UI_PASSWORD` из локального [.env](litellm/.env). Он отличается от master key API. Реальные модели и MCP-серверы пока не подключены.
@@ -95,4 +96,4 @@ nginx сохраняет access/error logs в [data/nginx/](../data/nginx/); с�
 
 21.11.2026 проверены HTTPS для всех 28 имён из каталога, HTTP→HTTPS, health приложений, доверие Python/Node/curl/Go в контейнерах и настоящее Python-задание Windmill. Принудительная смена серверного сертификата подтвердила автоматический reload nginx без перезапуска контейнера и без смены корня; повторный общий запуск сохранил CA и текущий сертификат. Изолированные проверки PKI включают ограничения выдачи, восстановление после истечения сертификата и отказ при неполном состоянии CA. Процедуры — в [инструкции PKI](services/step-ca/README.md) и [проверках клиентов](tests/integration/https/README.md).
 
-Все 20 браузерных проверок прошли: доверенный HTTPS, вход Authentik, доступ к Dagu, локальный вход Infisical, Secure cookies, отказ пользователю без группы и защита от обхода. Безопасные результаты — [browser-summary.json](../data/security/browser-summary.json) и [tls-renewal-summary.json](../data/security/tls-renewal-summary.json). После успешного входа Infisical показывает первоначальный административный wizard; его параметры тест не меняет. Реальные модели, MCP-серверы, сложные workflows и локальная сеть при включённом VPN остаются за границами этих проверок. Доверие Windows пользователь устанавливает вручную; системный `hosts` и настройки Windows автоматически не изменяются.
+Браузерные проверки охватывают доверенный HTTPS, вход Authentik, доступ к Dagu, Secure cookies, отказ пользователю без группы и защиту от обхода. Infisical проверяется только чтением состояния через gateway: тест не создаёт администратора и не входит в Infisical. Прежние API-bootstrap, renderer и демонстрационные данные удалены; настройка Infisical оставлена пользователю. Безопасные результаты — [browser-summary.json](../data/security/browser-summary.json) и [tls-renewal-summary.json](../data/security/tls-renewal-summary.json). Реальные модели, MCP-серверы, сложные workflows и локальная сеть при включённом VPN остаются за границами этих проверок. Доверие Windows пользователь устанавливает вручную; системный `hosts` и настройки Windows автоматически не изменяются.

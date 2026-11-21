@@ -4,6 +4,7 @@ Mount bootstrap credentials read-only at /state, this directory at /checks,
 and the public root CA at /run/infra-pki/trust/root_ca.crt.
 No HAR, traces, page dumps, screenshots, cookies, or request bodies are saved.
 AUTHENTIK_BOOTSTRAP_TOKEN enables temporary unprivileged-user negative tests.
+Infisical setup and its local login are never submitted by this verifier.
 """
 
 from __future__ import annotations
@@ -32,7 +33,6 @@ DAGU = os.environ.get("DAGU_PUBLIC_URL", "https://dagu.lan").rstrip("/")
 INFISICAL = os.environ.get("INFISICAL_PUBLIC_URL", "https://infisical.lan").rstrip("/")
 CA_CERT = Path(os.environ.get("INFRA_CA_CERT", "/run/infra-pki/trust/root_ca.crt"))
 TIMEOUT = int(os.environ.get("BROWSER_SMOKE_TIMEOUT", "90"))
-PROJECT_NAME = os.environ.get("INFISICAL_DEMO_PROJECT", "infra-dagu-demo")
 EVIDENCE_FILE = Path(os.environ.get("BROWSER_SMOKE_EVIDENCE", "/evidence/browser-summary.json"))
 CHECKS: list[dict] = []
 
@@ -83,17 +83,14 @@ def trusted_tls() -> dict:
 
 
 def secure_session_cookies(context: BrowserContext) -> dict:
-    hosts = {urlsplit(url).hostname for url in (AUTHENTIK, DAGU, INFISICAL)}
-    # Collect every path: Infisical's refresh cookie is scoped to /api.
+    hosts = {urlsplit(url).hostname for url in (AUTHENTIK, DAGU)}
     cookies = [cookie for cookie in context.cookies() if cookie["domain"].lstrip(".") in hosts]
     session_cookies = [cookie for cookie in cookies if any(
         marker in cookie["name"].lower()
-        for marker in ("session", "authentik_proxy", "refreshtoken", "accesstoken")
-    ) or cookie["name"] == "jid"]
+        for marker in ("session", "authentik_proxy")
+    )]
     require(all(any(cookie["domain"].lstrip(".") == host for cookie in session_cookies) for host in hosts),
             "An authenticated public service has no session cookie")
-    require(any(cookie["name"] == "jid" and cookie["domain"].lstrip(".") == urlsplit(INFISICAL).hostname
-                for cookie in session_cookies), "Infisical refresh cookie was not observed")
     require(all(cookie["secure"] for cookie in session_cookies),
             "An authenticated session cookie is missing Secure")
     return {"secureSessionCookies": len(session_cookies)}
@@ -252,66 +249,38 @@ def dagu_browser(context: BrowserContext, page: Page) -> dict:
     return {"secondApplicationLogin": False, "httpStatus": response.status}
 
 
-def infisical_browser(context: BrowserContext, page: Page, account: dict) -> dict:
-    authenticated_responses: set[str] = set()
+def infisical_manual_page(context: BrowserContext) -> dict:
+    """Reach the application through Authentik, leaving all Infisical setup manual."""
+    page = context.new_page()
 
-    def remember_authenticated_response(response) -> None:
-        address = urlsplit(response.url)
-        if address.hostname == urlsplit(INFISICAL).hostname and response.status == 200:
-            if address.path in {"/api/v3/auth/login", "/api/v3/auth/select-organization", "/api/v1/user"}:
-                authenticated_responses.add(address.path)
+    def permit_reads(route) -> None:
+        if route.request.method in {"GET", "HEAD", "OPTIONS"}:
+            route.continue_()
+        else:
+            route.abort()
 
-    page.on("response", remember_authenticated_response)
-    page.goto(INFISICAL + "/", wait_until="domcontentloaded")
-    deadline = time.monotonic() + TIMEOUT
-    submitted = False
-    while time.monotonic() < deadline:
-        if urlsplit(page.url).hostname != urlsplit(INFISICAL).hostname:
+    # A frontend must not submit local login/signup/setup requests in this check.
+    page.route(INFISICAL + "/**", permit_reads)
+    try:
+        page.goto(INFISICAL + "/", wait_until="domcontentloaded")
+        deadline = time.monotonic() + TIMEOUT
+        while time.monotonic() < deadline:
+            if urlsplit(page.url).hostname == urlsplit(INFISICAL).hostname:
+                response = context.request.get(
+                    INFISICAL + "/api/v1/admin/config", max_redirects=0, timeout=15000
+                )
+                if response.status == 200:
+                    initialized = response.json().get("config", {}).get("initialized")
+                    require(isinstance(initialized, bool), "Infisical setup status is missing")
+                    require(page.evaluate("window.isSecureContext"),
+                            "Infisical is not a browser secure context")
+                    return {"initialAdminSetupPending": not initialized,
+                            "localApplicationLogin": False, "readOnlyCheck": True,
+                            "secureContext": True}
             page.wait_for_timeout(400)
-            continue
-        project = page.get_by_text(PROJECT_NAME, exact=True)
-        if any(item.is_visible() for item in project.all()):
-            require(submitted, "Infisical project appeared without testing its local login")
-            require(page.evaluate("window.isSecureContext"), "Infisical is not a browser secure context")
-            page.remove_listener("response", remember_authenticated_response)
-            return {
-                "localApplicationLogin": True,
-                "projectListVisible": True,
-                "initialAdminSetupPending": False,
-                "secureContext": True,
-            }
-        if submitted and urlsplit(page.url).path == "/admin/setup" and {
-            "/api/v3/auth/login", "/api/v3/auth/select-organization", "/api/v1/user",
-        }.issubset(authenticated_responses):
-            # A freshly bootstrapped server may still show its admin setup
-            # wizard after a successful local login. Prove authentication using
-            # statuses only, and leave configuration/MFA choices to the operator.
-            require(page.evaluate("window.isSecureContext"), "Infisical is not a browser secure context")
-            page.remove_listener("response", remember_authenticated_response)
-            return {
-                "localApplicationLogin": True,
-                "projectListVisible": False,
-                "initialAdminSetupPending": True,
-                "secureContext": True,
-            }
-        email = first_visible(page, ["input[type=email]", "input[name=email]"])
-        password = first_visible(page, ["input[type=password]"])
-        if email and password and not submitted:
-            email.fill(account["email"])
-            password.fill(account["password"])
-            require(click_submit(page), "Infisical local login submit control missing")
-            submitted = True
-        elif submitted:
-            # A single organization may be selected automatically; otherwise choose
-            # the known bootstrap organization, without opening project secrets.
-            choices = page.get_by_text("Infra", exact=True)
-            for choice in choices.all():
-                if choice.is_visible() and "/login" in urlsplit(page.url).path:
-                    choice.click()
-                    break
-        page.wait_for_timeout(400)
-    page.remove_listener("response", remember_authenticated_response)
-    raise CheckFailed("Infisical browser login did not establish an authenticated application page")
+        raise CheckFailed("Authorized browser did not reach the manual Infisical page")
+    finally:
+        page.close()
 
 
 class AuthentikAPI:
@@ -394,8 +363,6 @@ def denied_browser(context: BrowserContext, destination: str) -> dict:
             if urlsplit(page.url).hostname == urlsplit(destination).hostname:
                 require(first_visible(page, ["input[type=password]"]) is None,
                         "Unauthorized user reached the application login")
-                require(not any(item.is_visible() for item in page.get_by_text(PROJECT_NAME, exact=True).all()),
-                        "Unauthorized user reached Infisical projects")
             page.wait_for_timeout(400)
         raise CheckFailed("Authenticated unprivileged user did not receive an explicit gateway denial")
     finally:
@@ -443,11 +410,11 @@ def run() -> None:
             if record("admin-authentik-login", admin_login):
                 page = pages[0]
                 record("admin-dagu-no-second-login", lambda: dagu_browser(admin, page))
-                record("admin-infisical-local-login", lambda: infisical_browser(admin, page, account["infisical"]))
                 record("secure-session-cookies", lambda: secure_session_cookies(admin))
+                record("infisical-manual-page-read-only", lambda: infisical_manual_page(admin))
             else:
                 skip("admin-dagu-no-second-login", "Authentik browser login failed")
-                skip("admin-infisical-local-login", "Authentik browser login failed")
+                skip("infisical-manual-page-read-only", "Authentik browser login failed")
             admin.close()
             record("unprivileged-user-scenario", lambda: denied_user_checks(browser))
         finally:

@@ -45,7 +45,7 @@
 | 5 | [ntfy](https://docs.ntfy.sh/subscribe/web/) | [ntfy.lan](http://ntfy.lan) | Подписка на темы и чтение уведомлений в браузере. | Запланирован |
 | 6 | [Portainer CE](https://docs.portainer.io/start/install-ce/server/docker/linux) | [portainer.lan](http://portainer.lan) | Управление Docker; доступ к Docker API потребуется на его волне. | Запланирован |
 | 6 | [Authentik](https://docs.goauthentik.io/install-config/install/docker-compose/) | [authentik.lan](http://authentik.lan) | Пользователи, приложения, политики и SSO. | Запланирован |
-| 6 | [Infisical](https://infisical.com/docs/self-hosting/overview) | [infisical.lan](http://infisical.lan) | Проекты, окружения, секреты и права. | Запланирован |
+| 6 | [Infisical](https://infisical.com/docs/self-hosting/overview) | [infisical.lan](https://infisical.lan) | Проекты, окружения, секреты и права. [Ручная настройка](../infra/services/infisical/README.md). | Штатные контейнеры; начальная настройка пользователем, автоматическое создание аккаунтов и демопроектов удалено |
 | 6 | [Kopia](https://kopia.io/docs/reference/command-line/common/server-start/) | [kopia.lan](http://kopia.lan) | HTML UI серверного режима; для пробы нужен отдельный тестовый репозиторий резервных копий. | Запланирован |
 | 6 | [Verdaccio](https://www.verdaccio.org/docs/what-is-verdaccio/) | [verdaccio.lan](http://verdaccio.lan) | Каталог npm-пакетов. | Запланирован |
 | 6 | [zot](https://zotregistry.dev/latest/admin-guide/admin-getting-started/) | [zot.lan](http://zot.lan) | Каталог OCI-артефактов; нужен полный образ с UI и включённое расширение UI. | Запланирован |
