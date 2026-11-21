@@ -1,0 +1,36 @@
+# Copy selected entries into the client hosts file manually.
+# 127.0.0.1 matches the current Compose binding: browser and Docker on one PC.
+# For a separate server, use its fixed LAN IP and publish nginx on that interface.
+# No wildcard support: each service name needs an explicit entry.
+
+127.0.0.1 infra.lan nginx.lan
+
+# Configured applications
+127.0.0.1 dagu.lan
+127.0.0.1 windmill.lan
+127.0.0.1 litellm.lan
+127.0.0.1 authentik.lan
+127.0.0.1 infisical.lan
+
+# Planned applications (nginx returns 503 until they are connected)
+127.0.0.1 kandev.lan
+127.0.0.1 forgejo.lan
+127.0.0.1 semaphore.lan
+127.0.0.1 unleash.lan
+127.0.0.1 strictdoc.lan
+127.0.0.1 specforge.lan
+127.0.0.1 specweave.lan
+127.0.0.1 langfuse.lan
+127.0.0.1 phoenix.lan
+127.0.0.1 promptfoo.lan
+127.0.0.1 grafana.lan
+127.0.0.1 prometheus.lan
+127.0.0.1 alloy.lan
+127.0.0.1 uptime-kuma.lan
+127.0.0.1 homepage.lan
+127.0.0.1 ntfy.lan
+127.0.0.1 portainer.lan
+127.0.0.1 kopia.lan
+127.0.0.1 verdaccio.lan
+127.0.0.1 zot.lan
+127.0.0.1 zap.lan

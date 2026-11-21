@@ -1,0 +1,715 @@
+name: infra
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+x-local-ca-environment: &local-ca-environment
+  SSL_CERT_FILE: /run/infra-pki/trust/ca-bundle.crt
+  REQUESTS_CA_BUNDLE: /run/infra-pki/trust/ca-bundle.crt
+  CURL_CA_BUNDLE: /run/infra-pki/trust/ca-bundle.crt
+  GIT_SSL_CAINFO: /run/infra-pki/trust/ca-bundle.crt
+  NODE_EXTRA_CA_CERTS: /run/infra-pki/trust/root_ca.crt
+  DENO_TLS_CA_STORE: system,mozilla
+  DENO_CERT: /run/infra-pki/trust/root_ca.crt
+
+x-local-ca-mount: &local-ca-mount
+  type: bind
+  source: ./data/pki/trust
+  target: /run/infra-pki/trust
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  pki-init:
+    build:
+      context: ./infra/services/step-ca
+    image: infra-pki:local
+    entrypoint: [/bin/bash, /opt/pki/init.sh]
+    restart: "no"
+    network_mode: none
+    healthcheck:
+      disable: true
+    volumes:
+      - ./data/pki/offline:/offline
+      - ./data/pki/authority:/ca
+      - ./data/pki/issuer:/issuer
+      - ./data/pki/trust:/public
+      - ./infra/hosts.example:/config/hosts:ro
+    logging: *default-logging
+
+  pki-ca:
+    image: infra-pki:local
+    entrypoint: [/bin/bash, /opt/pki/ca.sh]
+    restart: unless-stopped
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+    networks: [pki]
+    volumes:
+      - ./data/pki/authority:/ca
+    healthcheck:
+      test: [CMD-SHELL, "step ca health --ca-url https://pki-ca:9000 --root /ca/certs/root_ca.crt"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging: *default-logging
+
+  pki-issue:
+    image: infra-pki:local
+    entrypoint: [/bin/bash, /opt/pki/certificates.sh]
+    command: [--once]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      pki-ca:
+        condition: service_healthy
+    networks: [pki]
+    volumes:
+      - ./data/pki/issuer:/issuer:ro
+      - ./data/pki/trust:/public:ro
+      - ./data/pki/tls:/tls
+      - ./infra/hosts.example:/config/hosts:ro
+    logging: *default-logging
+
+  pki-renew:
+    image: infra-pki:local
+    entrypoint: [/bin/bash, /opt/pki/certificates.sh]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, "openssl x509 -in /tls/current/fullchain.pem -checkend 0 -noout > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      pki-issue:
+        condition: service_completed_successfully
+    networks: [pki]
+    volumes:
+      - ./data/pki/issuer:/issuer:ro
+      - ./data/pki/trust:/public:ro
+      - ./data/pki/tls:/tls
+      - ./infra/hosts.example:/config/hosts:ro
+    logging: *default-logging
+
+  nginx:
+    image: nginx:1.30.7-alpine
+    # Bypass image entrypoint scripts: configuration is mounted read-only.
+    entrypoint: [/bin/sh, /etc/nginx/start.sh]
+    restart: "no"
+    ports:
+      - "127.0.0.1:80:80/tcp"
+      - "127.0.0.1:443:443/tcp"
+    depends_on:
+      pki-issue:
+        condition: service_completed_successfully
+    networks:
+      default:
+        aliases:
+          - infra.lan
+          - nginx.lan
+          - dagu.lan
+          - windmill.lan
+          - litellm.lan
+      dagu-backend:
+        aliases: [dagu.lan]
+      authentik-web:
+        aliases: [authentik.lan]
+      infisical-web:
+        aliases: [infisical.lan]
+      verification:
+        aliases: [authentik.lan, infisical.lan, dagu.lan, windmill.lan, litellm.lan, nginx.lan, infra.lan]
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./data/pki/tls
+        target: /run/infra-pki/tls
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./infra/nginx
+        target: /etc/nginx
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/nginx
+        target: /var/log/nginx
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header=Host: nginx.lan", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    logging: *default-logging
+
+  dagu:
+    image: ghcr.io/dagucloud/dagu:2.27.0
+    command: ["dagu", "start-all", "--config", "/etc/dagu/config.yaml"]
+    restart: "no"
+    environment:
+      <<: *local-ca-environment
+      DAGU_HOME: /var/lib/dagu
+      DAGU_TZ: Europe/Moscow
+    expose:
+      - "8080"
+    networks:
+      - dagu-backend
+    depends_on:
+      authentik-bootstrap:
+        condition: service_completed_successfully
+      infisical-render:
+        condition: service_completed_successfully
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./infra/dagu
+        target: /etc/dagu
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/dagu
+        target: /var/lib/dagu
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/infisical/rendered
+        target: /run/infra-secrets
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "Host: dagu.lan", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  litellm-db:
+    image: postgres:18.7-trixie
+    restart: "no"
+    env_file:
+      - path: ./infra/litellm/.env
+        required: true
+    expose:
+      - "5432"
+    volumes:
+      - type: bind
+        source: ./data/litellm/postgres
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.109.0
+    command: ["--config", "/app/config.yaml", "--host", "0.0.0.0", "--port", "4000"]
+    restart: "no"
+    env_file:
+      - path: ./infra/litellm/.env
+        required: true
+    environment:
+      <<: *local-ca-environment
+      STORE_MODEL_IN_DB: "True"
+      PROXY_BASE_URL: https://litellm.lan
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      litellm-db:
+        condition: service_healthy
+    expose:
+      - "4000"
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./infra/litellm/config.yaml
+        target: /app/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request; r = json.load(urllib.request.urlopen('http://127.0.0.1:4000/health/readiness', timeout=5)); assert r.get('status') == 'healthy' and r.get('db') == 'connected', r"
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    logging: *default-logging
+
+  windmill-db:
+    image: postgres:18.7-trixie
+    restart: "no"
+    shm_size: 1gb
+    env_file:
+      - path: ./infra/windmill/.env
+        required: true
+    expose:
+      - "5432"
+    volumes:
+      - type: bind
+        source: ./data/windmill/postgres
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d windmill"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  windmill:
+    image: ghcr.io/windmill-labs/windmill:1.881.1
+    restart: "no"
+    env_file:
+      - path: ./infra/windmill/.env
+        required: true
+    environment:
+      <<: *local-ca-environment
+      MODE: server
+      BASE_URL: https://windmill.lan
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      windmill-db:
+        condition: service_healthy
+    expose:
+      - "8000"
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./data/windmill/worker-logs
+        target: /tmp/windmill/logs
+        bind:
+          create_host_path: false
+    logging: *default-logging
+
+  windmill-worker:
+    image: ghcr.io/windmill-labs/windmill:1.881.1
+    restart: "no"
+    env_file:
+      - path: ./infra/windmill/.env
+        required: true
+    environment:
+      <<: *local-ca-environment
+      MODE: worker
+      WORKER_GROUP: default
+      # Windmill clears the process environment when starting Python jobs.
+      # Forward only these public CA paths, never the full worker environment.
+      WHITELIST_ENVS: SSL_CERT_FILE,REQUESTS_CA_BUNDLE,CURL_CA_BUNDLE,GIT_SSL_CAINFO,NODE_EXTRA_CA_CERTS,DENO_CERT,DENO_TLS_CA_STORE
+      PY_INDEX_CERT: /run/infra-pki/trust/ca-bundle.crt
+      DISABLE_NSJAIL: "true"
+      FAVOR_UNSHARE_PID: "false"
+      ENABLE_UNSHARE_PID: "false"
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      windmill-db:
+        condition: service_healthy
+    mem_limit: 2g
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./data/windmill/worker-cache
+        target: /tmp/windmill/cache
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/windmill/worker-logs
+        target: /tmp/windmill/logs
+        bind:
+          create_host_path: false
+    logging: *default-logging
+
+  windmill-extra:
+    image: ghcr.io/windmill-labs/windmill-extra:1.881.1
+    restart: "no"
+    environment:
+      <<: *local-ca-environment
+      ENABLE_LSP: "true"
+      ENABLE_MULTIPLAYER: "false"
+      ENABLE_DEBUGGER: "true"
+      ENABLE_GATEWAY: "true"
+      ENABLE_NSJAIL: "false"
+      REQUIRE_SIGNED_DEBUG_REQUESTS: "true"
+      REQUIRE_SIGNED_LSP_REQUESTS: "true"
+      WINDMILL_BASE_URL: http://windmill:8000
+      DEBUG_ALLOWED_ORIGINS: https://windmill.lan
+    depends_on:
+      windmill:
+        condition: service_started
+    expose:
+      - "3000"
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./data/windmill/extra-cache
+        target: /pyls/.cache
+        bind:
+          create_host_path: false
+    logging: *default-logging
+
+  authentik-db:
+    image: postgres:16.15-trixie
+    restart: "no"
+    env_file:
+      - path: ./data/bootstrap/authentik-db.env
+        required: true
+    networks: [authentik-backend]
+    volumes:
+      - type: bind
+        source: ./data/authentik/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "authentik", "-d", "authentik"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  authentik:
+    image: ghcr.io/goauthentik/server:2026.8.6
+    command: [server]
+    restart: "no"
+    shm_size: 512mb
+    env_file:
+      - path: ./data/bootstrap/authentik.env
+        required: true
+    environment: *local-ca-environment
+    networks: [authentik-backend, authentik-web]
+    expose: ["9000"]
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      authentik-db:
+        condition: service_healthy
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./data/authentik/storage
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+    logging: *default-logging
+
+  authentik-worker:
+    image: ghcr.io/goauthentik/server:2026.8.6
+    command: [worker]
+    restart: "no"
+    shm_size: 512mb
+    env_file:
+      - path: ./data/bootstrap/authentik.env
+        required: true
+      - path: ./data/bootstrap/authentik-bootstrap.env
+        required: true
+    environment: *local-ca-environment
+    networks: [authentik-backend, authentik-web]
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      authentik-db:
+        condition: service_healthy
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./data/authentik/storage
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+    logging: *default-logging
+
+  authentik-bootstrap:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    entrypoint: [python, /bootstrap/bootstrap.py]
+    restart: "no"
+    env_file:
+      - path: ./data/bootstrap/authentik-api.env
+        required: true
+    environment:
+      AUTHENTIK_URL: http://authentik:9000
+      PUBLIC_URL: https://authentik.lan
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks: [authentik-web]
+    depends_on:
+      authentik:
+        condition: service_healthy
+      authentik-worker:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./infra/authentik
+        target: /bootstrap
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+
+  infisical-db:
+    image: postgres:16.15-trixie
+    restart: "no"
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    env_file:
+      - path: ./data/bootstrap/infisical-db.env
+        required: true
+    networks: [infisical-backend]
+    volumes:
+      - type: bind
+        source: ./data/infisical/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "infisical", "-d", "infisical"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  infisical-redis:
+    image: redis:7.4.7-alpine
+    command: [redis-server, /usr/local/etc/redis/redis.conf]
+    restart: "no"
+    env_file:
+      - path: ./data/bootstrap/infisical-redis.env
+        required: true
+    networks: [infisical-backend]
+    volumes:
+      - type: bind
+        source: ./data/bootstrap/infisical-redis.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/infisical/redis
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  infisical:
+    image: infisical/infisical:v0.167.14
+    restart: "no"
+    env_file:
+      - path: ./data/bootstrap/infisical.env
+        required: true
+    environment:
+      <<: *local-ca-environment
+      SITE_URL: https://infisical.lan
+      HTTPS_ENABLED: "true"
+    networks: [infisical-backend, infisical-web, infisical-api]
+    expose: ["8080"]
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      infisical-db:
+        condition: service_healthy
+      infisical-redis:
+        condition: service_healthy
+    volumes:
+      - *local-ca-mount
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/status').then(async r=>{const j=await r.json();process.exit(r.ok && j.message==='Ok' && j.redisConfigured ? 0 : 1)}).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+    logging: *default-logging
+
+  infisical-bootstrap:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    entrypoint: [python, /bootstrap/bootstrap.py]
+    restart: "no"
+    environment:
+      INFISICAL_URL: http://infisical:8080
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks: [infisical-api]
+    depends_on:
+      infisical:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./infra/infisical
+        target: /bootstrap
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/bootstrap
+        target: /state
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+
+  infisical-render:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    entrypoint: [python, /bootstrap/render.py]
+    restart: "no"
+    environment:
+      INFISICAL_URL: http://infisical:8080
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks: [infisical-api]
+    depends_on:
+      infisical-bootstrap:
+        condition: service_completed_successfully
+    volumes:
+      - type: bind
+        source: ./infra/infisical
+        target: /bootstrap
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/bootstrap
+        target: /state
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/infisical/rendered
+        target: /rendered
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+
+  security-verify:
+    build:
+      context: ./infra/tests/e2e/access
+      dockerfile: Dockerfile.verify
+    image: infra-security-verify:local
+    profiles: [verification]
+    restart: "no"
+    env_file:
+      - path: ./data/bootstrap/authentik-api.env
+        required: true
+    networks: [verification]
+    environment:
+      <<: *local-ca-environment
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./infra/tests/e2e/access
+        target: /checks
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/bootstrap
+        target: /state
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/security
+        target: /evidence
+        bind:
+          create_host_path: false
+    logging: *default-logging
+
+  tls-verify:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    entrypoint: [python, /checks/tls-smoke.py]
+    profiles: [verification]
+    restart: "no"
+    networks: [verification]
+    environment:
+      <<: *local-ca-environment
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - *local-ca-mount
+      - type: bind
+        source: ./infra/hosts.example
+        target: /config/hosts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./infra/tests/integration/https
+        target: /checks
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+
+networks:
+  pki:
+    internal: true
+  dagu-backend:
+    internal: true
+  authentik-backend:
+    internal: true
+  authentik-web:
+    internal: true
+  infisical-backend:
+    internal: true
+  infisical-web:
+    internal: true
+  infisical-api:
+    internal: true
+  verification:
+    internal: true

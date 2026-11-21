@@ -1,0 +1,15 @@
+{
+  "dagu": {
+    "version": "2.27.0",
+    "repository": "https://github.com/dagucloud/dagu",
+    "release": "https://github.com/dagucloud/dagu/releases/tag/v2.27.0",
+    "assets": {
+      "win32-x64": { "name": "dagu_2.27.0_windows_amd64.tar.gz", "sha256": "23324e6589e64a47f51bf8a2727b18e912ec64a2eec49d4b0ed52a511f80ad46" },
+      "win32-arm64": { "name": "dagu_2.27.0_windows_arm64.tar.gz", "sha256": "ded0bafb2e77b6c40bcf21a7efc1bfdd9a6a72e27e9023e47c3f18514315a8ed" },
+      "linux-x64": { "name": "dagu_2.27.0_linux_amd64.tar.gz", "sha256": "a9045768c9777d0b938585696e0491bc0ce46fbeb0419989b34fde63a0cc6f85" },
+      "linux-arm64": { "name": "dagu_2.27.0_linux_arm64.tar.gz", "sha256": "be66823266538330e440352658304c1261047a8e58b83a6b66c098a86629d2da" },
+      "darwin-x64": { "name": "dagu_2.27.0_darwin_amd64.tar.gz", "sha256": "c34102b3d6e9225560e771e0e94ca5a172e76ff270ec7a472bd9260af0bc7b52" },
+      "darwin-arm64": { "name": "dagu_2.27.0_darwin_arm64.tar.gz", "sha256": "d919f5f6fd8d3ebfb5d5b85bd703b453f73edda96714dfbd3b5eb8fd1b55ecd2" }
+    }
+  }
+}

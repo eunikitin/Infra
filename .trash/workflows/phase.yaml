@@ -1,0 +1,77 @@
+# Per-run rendering replaces paths and expands each attempt into native Dagu steps.
+# Plan: plan -> check-plan -> review-text -> review-plan -> resolve-plan.
+# Result: execute -> check-result -> review-result -> resolve-result.
+# Initial attempt + maxRepairCycles (default 2); remaining attempts skip when ready.
+# Check failures are evidence; execution errors fail the DAG immediately.
+# DAG name: __WORKFLOW_NAME__ (the registered filename is authoritative).
+type: chain
+description: Infra planning and implementation with independent review.
+working_dir: __ROOT__
+env:
+  INFRA_MOCK: __MOCK__
+steps:
+__PLAN_ATTEMPTS__
+  - id: report_plan
+    action: exec
+    with:
+      command: __NODE__
+      args: [__STEP_SCRIPT__, "report-plan", "--run", __RUN_DIR__]
+    stdout:
+      artifact: reports/plan.md
+  - id: assert_plan_ready
+    action: exec
+    with:
+      command: __NODE__
+      args: [__STEP_SCRIPT__, "assert-plan-ready", "--run", __RUN_DIR__]
+  - id: human_check
+    action: human.task
+    with:
+      prompt: "Human Check: review the attached plan report, then run npm run infra -- approve RUN_ID. The CLI records the exact approved version; Complete task alone cannot authorize execution. Request changes returns feedback to the planner."
+      artifacts: [reports/plan.md]
+      push_back:
+        rewind_to: plan_1
+        form:
+          type: object
+          required: [feedback]
+          properties:
+            feedback:
+              type: string
+              minLength: 1
+  - id: validate_plan_approval
+    action: exec
+    with:
+      command: __NODE__
+      args: [__STEP_SCRIPT__, "validate-plan-approval", "--run", __RUN_DIR__]
+  # FULL_MODE_START
+__RESULT_ATTEMPTS__
+  - id: report_result
+    action: exec
+    with:
+      command: __NODE__
+      args: [__STEP_SCRIPT__, "report-result", "--run", __RUN_DIR__]
+    stdout:
+      artifact: reports/result.md
+  - id: assert_result_ready
+    action: exec
+    with:
+      command: __NODE__
+      args: [__STEP_SCRIPT__, "assert-result-ready", "--run", __RUN_DIR__]
+  - id: human_verify
+    action: human.task
+    with:
+      prompt: "Human Verify: review the attached result report and the diff, then run npm run infra -- accept RUN_ID. Complete task alone does not record acceptance. Request changes returns feedback to the executor."
+      artifacts: [reports/result.md]
+      push_back:
+        rewind_to: execute_1
+        form:
+          type: object
+          required: [feedback]
+          properties:
+            feedback:
+              type: string
+              minLength: 1
+  - id: finish
+    action: exec
+    with:
+      command: __NODE__
+      args: [__STEP_SCRIPT__, "finish", "--run", __RUN_DIR__]

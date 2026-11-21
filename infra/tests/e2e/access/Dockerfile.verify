@@ -1,0 +1,13 @@
+FROM mcr.microsoft.com/playwright/python:v1.56.0-noble
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y ca-certificates libnss3-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir playwright==1.56.0
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /checks
+CMD ["python", "/checks/browser-smoke.py"]

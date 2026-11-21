@@ -1,0 +1,22 @@
+{
+  "id": "heading-duplicates",
+  "goal": "Добавить в Infra проверку повторяющихся заголовков Markdown, чтобы обнаруживать неоднозначные ссылки на разделы документации до человеческого просмотра.",
+  "sources": ["product/Problem.md", "product/GSDWorkflow.md", "product/TextLint.md"],
+  "constraints": [
+    "Одна небольшая задача: проверка заголовков и её подключение. Не менять исходную продуктовую документацию.",
+    "Распознавать заголовки вне блоков кода; сообщения содержат путь и номера строк.",
+    "Не добавлять сторонние зависимости. Поддержать Windows и пути с пробелами.",
+    "Использовать существующие node:test и Node.js. Сохранять исходный смысл проверяемого текста."
+  ],
+  "acceptance_criteria": [
+    { "id": "AC-1", "description": "Скрипт находит повторяющиеся заголовки в одном Markdown-файле и завершает проверку с ненулевым кодом, сообщая путь и строки." },
+    { "id": "AC-2", "description": "Уникальные заголовки и текст внутри fenced code blocks не вызывают ложную ошибку; поведение подтверждено тестами." },
+    { "id": "AC-3", "description": "Команда npm run check:headings запускает проверку; новый workflow может использовать её как task.checks без ручного промпта." }
+  ],
+  "allowed_paths": ["scripts/check-heading-duplicates.mjs", "tests/heading-duplicates.test.mjs", "package.json"],
+  "checks": [
+    { "id": "heading-regression", "command": "node", "args": ["--test", "tests/heading-duplicates.test.mjs"] },
+    { "id": "heading-command", "command": "npm", "args": ["run", "check:headings", "--", "product/GSDWorkflow.md"] }
+  ],
+  "limits": { "max_repair_cycles": 2, "agent_timeout_seconds": 240 }
+}

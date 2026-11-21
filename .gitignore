@@ -1,0 +1,13 @@
+.tools/
+.local/
+node_modules/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+data/**
+!data/**/
+!data/**/.gitkeep
+# PKI is runtime state only; avoid traversing its container-created symlinks.
+/data/pki/
