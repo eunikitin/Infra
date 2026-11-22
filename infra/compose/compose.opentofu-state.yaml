@@ -1,4 +1,0 @@
-name: infra
-
-include:
-  - ./services/opentofu-state.yaml

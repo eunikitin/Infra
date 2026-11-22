@@ -6,7 +6,7 @@ param()
 $ErrorActionPreference = 'Stop'
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $secretDirectory = Join-Path $repoRoot 'secrets/opentofu-state'
-$dataDirectory = Join-Path $repoRoot 'data/opentofu-state/postgres'
+$dataDirectory = Join-Path $repoRoot 'data/opentofu-state/pgdata'
 $envPath = Join-Path $secretDirectory '.env'
 
 $null = New-Item -ItemType Directory -Path $secretDirectory -Force

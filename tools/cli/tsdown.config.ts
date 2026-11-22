@@ -5,7 +5,12 @@ export default defineConfig({
     'src/index.ts',
   ],
   deps: {
-    alwaysBundle: ['@infra/core', '@infra/operation-runner'],
+    alwaysBundle: [
+      '@infra/core',
+      '@infra/operation-bootstrap',
+      '@infra/operation-runner',
+      '@infra/service-opentofu-state',
+    ],
   },
   dts: false,
   publint: true,

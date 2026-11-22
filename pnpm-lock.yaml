@@ -340,6 +340,9 @@ importers:
       '@infra/core':
         specifier: workspace:*
         version: link:../../infra/packages/core
+      '@infra/operation-bootstrap':
+        specifier: workspace:*
+        version: link:../../infra/automation/bootstrap
       '@infra/operation-runner':
         specifier: workspace:*
         version: link:../../infra/packages/operation-runner

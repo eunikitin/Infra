@@ -28,6 +28,7 @@
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@infra/core": "workspace:*",
+    "@infra/operation-bootstrap": "workspace:*",
     "@infra/operation-runner": "workspace:*",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",

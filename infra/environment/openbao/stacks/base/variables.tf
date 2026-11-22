@@ -1,3 +1,11 @@
+variable "state_encryption_passphrase" {
+  description = "Passphrase for encrypting OpenTofu state and saved plans."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  nullable    = false
+}
+
 variable "litellm_master_key" {
   description = "Existing LiteLLM master key supplied by the launcher from its local environment file."
   type        = string

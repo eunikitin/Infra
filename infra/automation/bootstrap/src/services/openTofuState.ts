@@ -7,7 +7,7 @@ import { bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state
 
 const executeFile = promisify(execFile)
 
-export async function bootstrapOpenTofuState(context: OperationContext): Promise<void> {
+export async function bootstrapOpenTofuState(context: OperationContext, postgresPassword: string): Promise<void> {
   await prepareOpenTofuState(context)
 
   try {
@@ -17,13 +17,18 @@ export async function bootstrapOpenTofuState(context: OperationContext): Promise
       join(context.rootDir, 'infra/compose/compose.yaml'),
       'up',
       '--wait',
+      '--no-deps',
       '--no-recreate',
       'opentofu-state-postgres',
     ], {
       cwd: context.rootDir,
       windowsHide: true,
       // Preserve existing containers outside the service configuration.
-      env: { ...process.env, COMPOSE_REMOVE_ORPHANS: 'false' },
+      env: {
+        ...process.env,
+        COMPOSE_REMOVE_ORPHANS: 'false',
+        INFRA_POSTGRES_PASSWORD: postgresPassword,
+      },
     })
   }
   catch (error) {
