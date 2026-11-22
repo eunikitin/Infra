@@ -1,0 +1,34 @@
+# Paths are relative to this file. Shared by the full and standalone entries.
+services:
+  tofu-state-postgres:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+    restart: unless-stopped
+    profiles: [tofu-state]
+    env_file:
+      - path: ../../../secrets/tofu-state/.env
+        required: false
+        format: raw
+    environment:
+      POSTGRES_USER: opentofu
+      POSTGRES_DB: opentofu
+    networks:
+      - tofu-state
+    volumes:
+      - type: bind
+        source: ../../../data/tofu-state/postgres
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "opentofu", "-d", "opentofu"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+networks:
+  tofu-state:
+    internal: true

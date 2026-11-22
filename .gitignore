@@ -6,6 +6,8 @@ coverage/
 .env
 .env.*
 !.env.example
+/secrets/
+/logs/
 data/**
 !data/**/
 !data/**/.gitkeep

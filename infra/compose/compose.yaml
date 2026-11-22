@@ -11,6 +11,7 @@ include:
   - ./services/infisical.yaml
   - ./services/openbao.yaml
   - ./services/vault.yaml
+  - ./services/tofu-state.yaml
 
 networks:
   pki:

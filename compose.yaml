@@ -1,5 +1,8 @@
 name: infra
 
+include:
+  - ./infra/compose/services/tofu-state.yaml
+
 x-logging: &default-logging
   driver: json-file
   options:

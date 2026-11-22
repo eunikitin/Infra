@@ -4,8 +4,9 @@ param(
     [string]$Action = 'Plan',
     # Relative paths are resolved from the repository root.
     [string]$LiteLlmEnvFile = 'infra/services/litellm/.env',
+    [string]$StateEnvFile = 'secrets/tofu-state/.env',
     # A basename only; saved plans always live in data/iac/openbao/base.
-    [string]$PlanName = 'litellm-master-key.tfplan',
+    [string]$PlanName = 'openbao-base.tfplan',
     # Optional binding of Apply to the reviewed saved plan.
     [string]$ExpectedPlanSha256 = ''
 )
@@ -13,10 +14,30 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $composeFile = Join-Path $repositoryRoot 'infra/compose/compose.tofu.yaml'
+$runtimeDirectory = Join-Path $repositoryRoot 'data/iac/openbao/base'
 $planFile = Join-Path $repositoryRoot ('data/iac/openbao/base/' + $PlanName)
 $originalKey = [Environment]::GetEnvironmentVariable('TF_VAR_litellm_master_key', 'Process')
+$originalPassword = [Environment]::GetEnvironmentVariable('PGPASSWORD', 'Process')
 $sourceKey = $headers = $rawResponse = $curlOutput = $document = $secretData = $null
+$statePassword = $operationLock = $null
 $locationPushed = $false
+. (Join-Path $repositoryRoot 'infra/services/tofu-state/credentials.ps1')
+
+function Assert-PgBackend {
+    param([switch]$AllowUninitialized)
+    $metadataPath = Join-Path $runtimeDirectory '.terraform/terraform.tfstate'
+    if (-not (Test-Path -LiteralPath $metadataPath -PathType Leaf)) {
+        if ($AllowUninitialized -and -not (Test-Path -LiteralPath (Join-Path $runtimeDirectory 'terraform.tfstate') -PathType Leaf)) {
+            return
+        }
+        throw 'The PostgreSQL backend is not initialized. Inspect existing state and backend metadata before continuing.'
+    }
+    try { $metadata = [IO.File]::ReadAllText($metadataPath) | ConvertFrom-Json }
+    catch { throw 'OpenTofu backend metadata is invalid. Inspect it before continuing.' }
+    if ($metadata.backend.type -cne 'pg' -or $metadata.backend.config.schema_name -cne 'openbao_base') {
+        throw 'Expected the PostgreSQL backend schema openbao_base. Inspect backend metadata before continuing.'
+    }
+}
 
 function Read-LiteLlmMasterKey {
     param([string]$Path)
@@ -66,6 +87,21 @@ try {
     }
     Push-Location -LiteralPath $repositoryRoot
     $locationPushed = $true
+
+    if ($Action -in @('Init', 'Plan', 'Apply')) {
+        [void][IO.Directory]::CreateDirectory($runtimeDirectory)
+        try {
+            $operationLock = [IO.File]::Open((Join-Path $runtimeDirectory '.operation.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        } catch { throw 'Another OpenTofu operation holds the state operation lock. Wait for it to finish.' }
+        Assert-PgBackend -AllowUninitialized:($Action -eq 'Init')
+        $stateFile = if ([IO.Path]::IsPathRooted($StateEnvFile)) {
+            [IO.Path]::GetFullPath($StateEnvFile)
+        } else {
+            [IO.Path]::GetFullPath((Join-Path $repositoryRoot $StateEnvFile))
+        }
+        $statePassword = Read-TofuStatePassword -Path $stateFile
+        [Environment]::SetEnvironmentVariable('PGPASSWORD', $statePassword, 'Process')
+    }
 
     if ($Action -in @('Plan', 'Verify')) {
         $sourceFile = if ([IO.Path]::IsPathRooted($LiteLlmEnvFile)) {
@@ -141,6 +177,9 @@ try {
     }
 } finally {
     [Environment]::SetEnvironmentVariable('TF_VAR_litellm_master_key', $originalKey, 'Process')
+    [Environment]::SetEnvironmentVariable('PGPASSWORD', $originalPassword, 'Process')
+    if ($operationLock) { $operationLock.Dispose() }
+    $statePassword = $originalPassword = $operationLock = $null
     $sourceKey = $originalKey = $headers = $rawResponse = $curlOutput = $document = $secretData = $null
     if ($locationPushed) { Pop-Location }
 }

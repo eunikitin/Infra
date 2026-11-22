@@ -1,0 +1,5 @@
+{
+  "name": "infra",
+  "private": true,
+  "packageManager": "pnpm@12.21.0"
+}

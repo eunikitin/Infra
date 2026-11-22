@@ -1,0 +1,5 @@
+packages:
+  - tools/*
+  - infra/automation/core
+  - infra/automation/services/*
+  - infra/automation/operations/*

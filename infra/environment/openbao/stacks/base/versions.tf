@@ -8,7 +8,7 @@ terraform {
     }
   }
 
-  backend "local" {
-    path = "/state/terraform.tfstate"
+  backend "pg" {
+    schema_name = "openbao_base"
   }
 }
