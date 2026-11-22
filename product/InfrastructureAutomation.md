@@ -67,12 +67,13 @@ CLI, MCP и задания Dagu используют эти пакеты чер�
     │   │   │   └── Dockerfile
     │   │   └── automation/               # @infra/service-openbao
     │   │       ├── package.json
-    │   │       ├── index.ts
-    │   │       └── operations/
-    │   │           ├── health.ts
-    │   │           ├── backup.ts
-    │   │           ├── restore.ts
-    │   │           └── bootstrap.ts
+    │   │       └── src/
+    │   │           ├── index.ts
+    │   │           └── operations/
+    │   │               ├── health.ts
+    │   │               ├── backup.ts
+    │   │               ├── restore.ts
+    │   │               └── bootstrap.ts
     │   ├── litellm/
     │   │   ├── container/
     │   │   └── automation/               # @infra/service-litellm
@@ -123,7 +124,7 @@ CLI, MCP и задания Dagu используют эти пакеты чер�
 
 В `infra/services/<service>/container/` находятся Dockerfile, entrypoint и другие файлы упаковки контейнера.
 
-В `infra/services/<service>/automation/` находится отдельный пакет операций сервиса. Его `index.ts` экспортирует самостоятельные функции и описание сервиса с поддерживаемыми операциями.
+В `infra/services/<service>/automation/` находится отдельный пакет операций сервиса. Его `src/index.ts` экспортирует самостоятельные функции и описание сервиса с поддерживаемыми операциями. Реализации операций находятся в `src/operations/`.
 
 Конфигурация желаемого поведения сервиса находится в `infra/environment/<service>/`, а состав контейнеров и их подключения — в `infra/compose/`.
 
@@ -174,10 +175,16 @@ export interface InfraService {
 Общая форма результата определяется в `@infra/core`:
 
 ```ts
-export type ServiceOperationResult<T> =
-  | { service: string; status: "success"; result: T }
-  | { service: string; status: "unsupported" }
-  | { service: string; status: "failed"; error: string };
+export enum ServiceOperationStatus {
+  Success = "success",
+  Unsupported = "unsupported",
+  Failed = "failed",
+}
+
+export type ServiceOperationResult<TResult = unknown> =
+  | { service: string; status: ServiceOperationStatus.Success; result: TResult }
+  | { service: string; status: ServiceOperationStatus.Unsupported }
+  | { service: string; status: ServiceOperationStatus.Failed; error: string };
 ```
 
 ## Зависимости и точки входа
