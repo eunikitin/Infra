@@ -1,0 +1,11 @@
+[mcp_servers.authentik]
+url = "http://127.0.0.1:3000/"
+enabled = true
+startup_timeout_sec = 30
+tool_timeout_sec = 60
+
+[mcp_servers.infisical]
+url = "http://127.0.0.1:3001/mcp"
+enabled = true
+startup_timeout_sec = 30
+tool_timeout_sec = 120

@@ -1,0 +1,64 @@
+# Paths are relative to this file.
+services:
+  vault:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+    # Override the image's dev mode and entrypoint; never initialize or unseal.
+    entrypoint: [vault]
+    command: [server, -config=/etc/vault/vault.hcl]
+    restart: "no"
+    networks: [vault-web]
+    expose: ["8200"]
+    volumes:
+      - type: bind
+        source: ../../environment/vault/vault.hcl
+        target: /etc/vault/vault.hcl
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../data/vault/raft
+        target: /vault/data
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # Reachability only: uninitialized and sealed are expected before manual setup.
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8200/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  vault-mcp:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: hashicorp/vault-mcp-server:0.2.0@sha256:e4e8df2fb7d27f12c5cb8d1c5b37663a9569ad5ce0047fa0281c56a1769222aa
+    profiles: [mcp]
+    restart: "no"
+    user: "65532:65532"
+    env_file:
+      - path: ../../../data/vault/mcp.env
+        required: false
+    environment:
+      VAULT_ADDR: http://vault:8200
+      TRANSPORT_MODE: streamable-http
+      TRANSPORT_HOST: 0.0.0.0
+      TRANSPORT_PORT: "8080"
+    networks: [vault-web, vault-mcp-client]
+    ports:
+      - "127.0.0.1:3003:8080/tcp"
+    depends_on:
+      vault:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Upstream uses scratch (no shell/wget); verify /health and MCP externally.

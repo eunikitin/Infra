@@ -1,0 +1,123 @@
+# Paths are relative to this file.
+services:
+  infisical-db:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: postgres:16.15-trixie
+    restart: "no"
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    env_file:
+      - path: ../../../data/bootstrap/infisical-db.env
+        required: true
+    networks: [infisical-backend]
+    volumes:
+      - type: bind
+        source: ../../../data/infisical/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "infisical", "-d", "infisical"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  infisical-redis:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: redis:7.4.7-alpine
+    command: [redis-server, /usr/local/etc/redis/redis.conf]
+    restart: "no"
+    env_file:
+      - path: ../../../data/bootstrap/infisical-redis.env
+        required: true
+    networks: [infisical-backend]
+    volumes:
+      - type: bind
+        source: ../../../data/bootstrap/infisical-redis.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../data/infisical/redis
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  infisical:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    image: infisical/infisical:v0.167.14
+    restart: "no"
+    env_file:
+      - path: ../../../data/bootstrap/infisical.env
+        required: true
+    environment:
+      SITE_URL: https://infisical.lan
+      HTTPS_ENABLED: "true"
+    networks: [infisical-backend, infisical-web]
+    expose: ["8080"]
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      infisical-db:
+        condition: service_healthy
+      infisical-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/status').then(async r=>{const j=await r.json();process.exit(r.ok && j.message==='Ok' && j.redisConfigured ? 0 : 1)}).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+
+  infisical-mcp:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    build:
+      context: ../../services/infisical-mcp
+    image: infra-infisical-mcp:local
+    profiles: [mcp]
+    restart: "no"
+    init: true
+    env_file:
+      - path: ../../../data/infisical/mcp.env
+        required: false
+    environment:
+      INFISICAL_HOST_URL: http://infisical:8080
+    networks: [infisical-web, infisical-mcp-client]
+    ports:
+      - "127.0.0.1:3001:3000/tcp"
+    depends_on:
+      infisical:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health', {signal: AbortSignal.timeout(12000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 15s

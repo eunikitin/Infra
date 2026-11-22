@@ -1,0 +1,62 @@
+# Paths are relative to this file.
+services:
+  nginx:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert-mount
+    image: nginx:1.30.7-alpine
+    # Bypass image entrypoint scripts: configuration is mounted read-only.
+    entrypoint: [/bin/sh, /etc/nginx/start.sh]
+    restart: "no"
+    ports:
+      - "127.0.0.1:80:80/tcp"
+      - "127.0.0.1:443:443/tcp"
+    depends_on:
+      pki-issue:
+        condition: service_completed_successfully
+    networks:
+      default:
+        aliases:
+          - infra.lan
+          - nginx.lan
+          - dagu.lan
+          - windmill.lan
+          - litellm.lan
+      dagu-backend:
+        aliases: [dagu.lan]
+      authentik-web:
+        aliases: [authentik.lan]
+      infisical-web:
+        aliases: [infisical.lan]
+      openbao-web:
+        aliases: [openbao.lan]
+      vault-web:
+        aliases: [vault.lan]
+      verification:
+        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, windmill.lan, litellm.lan, nginx.lan, infra.lan]
+    volumes:
+      - type: bind
+        source: ../../../data/pki/tls
+        target: /run/infra-pki/tls
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../infra/nginx
+        target: /etc/nginx
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../data/nginx
+        target: /var/log/nginx
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header=Host: nginx.lan", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3

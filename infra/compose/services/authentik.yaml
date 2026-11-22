@@ -1,0 +1,140 @@
+# Paths are relative to this file.
+services:
+  authentik-db:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: postgres:16.15-trixie
+    restart: "no"
+    env_file:
+      - path: ../../../data/authentik/.env
+        required: true
+    environment:
+      POSTGRES_USER: authentik
+      POSTGRES_DB: authentik
+    networks: [authentik-backend]
+    volumes:
+      - type: bind
+        source: ../../../data/authentik/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "authentik", "-d", "authentik"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  authentik:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    image: ghcr.io/goauthentik/server:2026.8.6
+    command: [server]
+    restart: "no"
+    shm_size: 512mb
+    env_file:
+      - path: ../../../data/authentik/.env
+        required: true
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: authentik-db
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+    networks: [authentik-backend, authentik-web]
+    expose: ["9000"]
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      authentik-db:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ../../../data/authentik/storage
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+
+  authentik-mcp:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: ghcr.io/samik081/mcp-authentik:0.9.0@sha256:d85b49670d7f619b1c37c6bc8b149784c3171fc37a9e1bf3a5837eb3e547434c
+    profiles: [mcp]
+    restart: "no"
+    env_file:
+      - path: ../../../data/authentik/mcp.env
+        required: false
+    environment:
+      AUTHENTIK_URL: http://authentik:9000
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "3000"
+      MCP_ALLOWED_HOSTS: localhost,127.0.0.1,authentik-mcp
+    networks: [authentik-web, authentik-mcp-client]
+    ports:
+      - "127.0.0.1:3000:3000/tcp"
+    depends_on:
+      authentik:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  authentik-worker:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    image: ghcr.io/goauthentik/server:2026.8.6
+    command: [worker]
+    restart: "no"
+    shm_size: 512mb
+    env_file:
+      - path: ../../../data/authentik/.env
+        required: true
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: authentik-db
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+    networks: [authentik-backend, authentik-web]
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      authentik-db:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ../../../data/authentik/storage
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+

@@ -1,8 +1,20 @@
 # Запуск инфраструктуры
 
-Один [Compose](../compose.yaml) содержит nginx, локальный CA `step-ca`, Authentik, Infisical, Dagu, Windmill с его PostgreSQL, worker и вспомогательным сервисом редактора, а также LiteLLM с отдельным PostgreSQL. Каталог приложений и их домены — в [Services.md](../product/Services.md). Остальные контейнеры добавим следующими волнами в этот же Compose.
+Корневой [compose.yaml](../compose.yaml) остаётся точкой входа общих команд и сценариев запуска. Модульный вариант расположен в [compose/](compose/): основной [compose.yaml](compose/compose.yaml) собирает рабочие сервисы через `include`, а [compose.tests.yaml](compose/compose.tests.yaml) подключает основной стек и проверки. Каталог приложений и их домены — в [Services.md](../product/Services.md).
 
-Переход к [целевой структуре](STRUCTURE.md) начат с [CA](services/step-ca/README.md), инициализаторов сервисов и [проверок инфраструктуры](tests/README.md). Основные конфигурации остальных сервисов пока находятся в прежних каталогах.
+В модульном варианте определения контейнеров редактируются по компонентам: [PKI](compose/services/pki.yaml), [nginx](compose/services/nginx.yaml), [Dagu](compose/services/dagu.yaml), [Windmill](compose/services/windmill.yaml), [LiteLLM](compose/services/litellm.yaml), [Authentik](compose/services/authentik.yaml), [Infisical](compose/services/infisical.yaml), [OpenBao](compose/services/openbao.yaml) и [Vault](compose/services/vault.yaml). Базы данных, worker и инициализаторы находятся в файле своего приложения; `security-verify` и `tls-verify` — отдельно в [security.yaml](compose/tests/security.yaml) и [tls.yaml](compose/tests/tls.yaml), с профилем `verification`.
+
+Общая настройка журналов хранится в [includes/logging.yaml](compose/includes/logging.yaml), подключение публичного CA и переменные доверия — в [includes/cert.yaml](compose/includes/cert.yaml). Сервисы наследуют эти шаблоны через [`extends`](https://docs.docker.com/compose/how-tos/multiple-compose-files/extends/): YAML-якоря действуют только внутри своего файла. Шаблоны служат для наследования и сами не добавляют контейнеры в стек.
+
+Подключения через `include` сохраняют собственную папку каждого фрагмента как базу относительных путей. Пути к конфигурациям, env-файлам, сборкам, данным и шаблонам `extends` записаны с учётом расположения соответствующего файла. Обе новые точки входа используют имя проекта `infra` и те же [data/](../data/); тестовый файл дополняет существующий стенд проверками, без отдельной копии данных. Для выбора модульной сборки нужно явно указать её файл через `-f`.
+
+Переход к [целевой структуре](STRUCTURE.md) начат с [CA](services/step-ca/README.md), инициализаторов сервисов и [проверок инфраструктуры](tests/README.md). Упаковка и инструкции [LiteLLM](services/litellm/README.md) находятся в [services/litellm/](services/litellm/); действующие конфиги LiteLLM, OpenBao, Vault и шаблон сертификата CA перенесены в [environment/](environment/).
+
+Принято дальнейшее разделение корневых каталогов по [STRUCTURE.md](STRUCTURE.md): локальные `.env`, токены и приватные ключи — в целевой `secrets/<component>/`, файловые журналы — в целевой `logs/<component>/`, базы, Raft OpenBao, state и сохраняемые результаты — в [data/](../data/), код и безопасные шаблоны — в [infra/](./). Базовые секреты пользователь сохраняет в независимом Bitwarden и вручную создаёт первоначальные `.env`; код получает только локальные входные файлы, без автоматического чтения Bitwarden. Будущий bootstrap создаёт недостающие рабочие credentials и сохраняет существующие при повторном запуске; ротация выполняется явно.
+
+Это пока договорённость о целевой структуре: файлы, mounts, скрипты и правила Git не изменены. Команды ниже используют действующие пути; перенос в `secrets/` и `logs/` выполняется отдельно с сохранением значений, обновлением потребителей, проверками и исключением новых рабочих каталогов из Git. Отдельный PostgreSQL-контейнер для state OpenTofu также пока запланирован: текущий backend остаётся локальным, state и планы — без шифрования, включая возможные секреты. Разделение каталогов не исключает конфиденциальных данных в state и хранилище OpenBao.
+
+Для желаемой конфигурации платформы выделен [environment/](environment/): настройки разных форматов группируются по компонентам, включая OpenTofu, нативные конфиги, workflows и профили агентов. Матрица способов настройки и будущий Configuration Reconciler — в [InfrastructureAsCode.md](../InfrastructureAsCode.md). Оба варианта Compose подключают [LiteLLM config.yaml](environment/litellm/config.yaml), [openbao.hcl](environment/openbao/openbao.hcl), [vault.hcl](environment/vault/vault.hcl) и [server.tpl](environment/step-ca/templates/server.tpl) из нового каталога только для чтения. Конфиги nginx и Dagu пока остаются в прежних каталогах, Dagu workflows — в [data/dagu/](../data/dagu/). Образы исполнительных сред находятся в [runtimes/](runtimes/); упаковка/bootstrap/миграции относятся к [services/](services/).
 
 Собственный DNS-сервер не используется. Пользователь вручную добавляет локальные имена в системный `hosts`; конфигурация не изменяет Windows, роутер или VPN.
 
@@ -19,7 +31,7 @@
 
 ## Запуск вручную
 
-Нужен уже установленный и работающий Docker с Linux containers и Compose. Все сервисы, включая CA, работают в Docker. Порты `127.0.0.1:80` и `127.0.0.1:443` должны быть свободны.
+Нужен уже установленный и работающий Docker с Linux containers и Docker Compose версии 2.24.0 или новее: текущая конфигурация использует `env_file.required`, а модульная сборка — также `include` (доступен с 2.20.0). Все сервисы, включая CA, работают в Docker. Порты `127.0.0.1:80` и `127.0.0.1:443` должны быть свободны.
 
 Если раньше пользователь указывал CoreDNS как системный DNS или DNS на роутере, сначала следует самостоятельно вернуть обычную настройку DNS. После удаления его контейнера прежний адрес DNS перестанет отвечать.
 
@@ -30,7 +42,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./infra/https.ps1
 docker compose ps
 ```
 
-Скрипт [https.ps1](https.ps1) создаёт каталоги данных и отсутствующие локальные секреты Authentik, Windmill и LiteLLM, инициализирует CA, выпускает сертификат и запускает Compose с ожиданием готовности. Технические env-файлы Infisical подготавливаются отдельно; его аккаунты и проекты скрипт не создаёт. Повторный запуск сохраняет существующий CA, секреты и базы. Инструкции приложений: [Infisical](services/infisical/README.md), [Windmill](windmill/README.md), [LiteLLM](litellm/README.md). Файлы секретов исключены из Git.
+Скрипт [https.ps1](https.ps1) создаёт каталоги данных и отсутствующие локальные секреты Windmill и LiteLLM, инициализирует CA, выпускает сертификат и запускает Compose с ожиданием готовности. Технические env-файлы Authentik и Infisical подготавливаются отдельно; их аккаунты и настройки через API скрипт не создаёт. Повторный запуск сохраняет существующий CA, секреты и базы. Инструкции приложений: [Authentik](#authentik-ручная-настройка), [Infisical](services/infisical/README.md), [Windmill](windmill/README.md), [LiteLLM](services/litellm/README.md). Файлы секретов исключены из Git.
+
+После подготовки CA, каталогов данных и локальных env-файлов модульный вариант можно запустить из корня репозитория:
+
+```powershell
+docker compose -f infra/compose/compose.yaml up -d --wait
+docker compose -f infra/compose/compose.yaml ps
+```
+
+Полные проверки того же работающего стенда через тестовую точку входа выполняются после ручной настройки Authentik gateway для Dagu. `tls-verify` требует HTTP 302 в Authentik для Dagu; до настройки provider, application и встроенного outpost этот тест, как и браузерный сценарий Dagu, может завершаться ошибкой. Infisical доступен с собственной авторизацией и проверяется без сессии Authentik.
+
+```powershell
+docker compose -f infra/compose/compose.tests.yaml --profile verification run --rm --build security-verify
+docker compose -f infra/compose/compose.tests.yaml --profile verification run --rm tls-verify
+```
 
 После первого запуска установите [root_ca.crt](../data/pki/trust/root_ca.crt) в Windows вручную по инструкции ниже. Выпуск и продление серверных сертификатов, reload nginx и доверие CA в контейнерах настраиваются автоматически; подробности — в [инструкции PKI](services/step-ca/README.md).
 
@@ -45,12 +71,27 @@ docker compose exec nginx nginx -s reload
 
 ## Первый вход
 
-- [Infisical](services/infisical/README.md): открыть [infisical.lan](https://infisical.lan), пройти существующий Authentik gateway и вручную создать администратора в первоначальном мастере. Проекты, секреты и машинные доступы настраиваются пользователем; их автоматическое создание отключено.
-- [Dagu](dagu/README.md): открыть [dagu.lan](https://dagu.lan); браузерный доступ защищён Authentik. Настройка учётных записей описана в [инструкции безопасности](authentik/README.md).
+- Authentik: открыть [authentik.lan](https://authentik.lan/); при чистой установке сайт направит в штатный мастер, где данные администратора задаются вручную. Дальнейшая настройка описана [ниже](#authentik-ручная-настройка).
+- [Infisical](services/infisical/README.md): открыть [infisical.lan](https://infisical.lan/) и создать администратора в первоначальном мастере самого Infisical. Проекты, секреты и машинные доступы настраиваются пользователем.
+- [Dagu](dagu/README.md): после ручной настройки Authentik gateway открыть [dagu.lan](https://dagu.lan); браузерный доступ защищён Authentik.
 - [Windmill](windmill/README.md): первый вход `admin@windmill.dev` / `changeme`; в мастере заменить стандартную учётную запись своими данными, проверить Base URL `https://windmill.lan`, затем создать workspace. Это пароль приложения, не пароль PostgreSQL.
-- [LiteLLM](litellm/README.md): открыть [litellm.lan/ui](https://litellm.lan/ui), логин `admin`, пароль — `UI_PASSWORD` из локального [.env](litellm/.env). Он отличается от master key API. Реальные модели и MCP-серверы пока не подключены.
+- [LiteLLM](services/litellm/README.md): открыть [litellm.lan/ui](https://litellm.lan/ui), логин `admin`, пароль — `UI_PASSWORD` из локального [.env](services/litellm/.env). Он отличается от master key API. Реальные модели и MCP-серверы пока не подключены.
+- [OpenBao](services/openbao/README.md): открыть [openbao.lan/ui/](https://openbao.lan/ui/). Сервер запускается без инициализации и unseal; дальнейшая настройка выполняется пользователем. [MCP для OpenBao](services/openbao-mcp/README.md) включается профилем `mcp` и доступен на [127.0.0.1:3002/mcp](http://127.0.0.1:3002/mcp), без автоматически созданного токена и подключения клиентов.
+- [HashiCorp Vault](services/vault/README.md): открыть [vault.lan/ui/](https://vault.lan/ui/). Сервер запускается без инициализации и unseal. [MCP для Vault](services/vault-mcp/README.md) включается профилем `mcp` и доступен на [127.0.0.1:3003/mcp](http://127.0.0.1:3003/mcp); токены и клиентские подключения пользователь настраивает самостоятельно.
 
 Порты Dagu, Windmill, LiteLLM и PostgreSQL доступны только внутри Compose. nginx проксирует запросы, WebSocket и потоковые ответы. Ключи агентов, доступ к Docker хоста и реальные проекты не подключены.
+
+## Authentik: ручная настройка
+
+Authentik запускается штатными server, worker и PostgreSQL. Перед запуском подготовьте [data/authentik/.env](../data/authentik/.env): `POSTGRES_PASSWORD` и `AUTHENTIK_POSTGRESQL__PASSWORD` должны содержать один и тот же случайный пароль БД, а `AUTHENTIK_SECRET_KEY` — отдельный случайный ключ приложения. Параметры подключения к БД заданы в Compose. Этот файл содержит только технические секреты контейнеров и исключён из Git; логин и пароль администратора в нём не хранятся. Сохраняйте его вместе с [данными Authentik](../data/authentik/).
+
+После чистого запуска откройте [https://authentik.lan/](https://authentik.lan/): сайт направит в штатный мастер через `/setup`. Пройдите мастер, затем настройте нужных пользователей, группы и политики в интерфейсе Authentik. Для установленной версии `2026.8.6` первоначальная настройка начинается с корня сайта, который создаёт необходимое состояние мастера. Если мастер уже завершён, используйте обычный вход. Infra не задаёт пароль администратора, не создаёт приложения и providers и не запускает внешние скрипты настройки Authentik.
+
+Для Dagu в nginx сохранён forward auth через встроенный outpost Authentik. Вручную создайте proxy provider и application для `https://dagu.lan`, назначьте приложение встроенному outpost и настройте политики доступа. Пока эта настройка не выполнена, gateway закрывает доступ к Dagu и может возвращать ошибку вместо страницы входа. Первоначальный мастер Authentik доступен напрямую через [authentik.lan](https://authentik.lan/). Infisical использует собственную авторизацию и доступен по [infisical.lan](https://infisical.lan/) независимо от настройки Authentik.
+
+[MCP для Authentik](services/authentik-mcp/README.md) запускается отдельно профилем `mcp` после ручного создания API token. HTTP endpoint доступен только на [127.0.0.1:3000](http://127.0.0.1:3000/). Подключение Codex задано в проектном [.codex/config.toml](../.codex/config.toml); для существующей сессии перезапустите расширение Codex через **Restart extension**, как описано в [официальной документации OpenAI](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+
+[MCP для Infisical](services/infisical-mcp/README.md) также запускается профилем `mcp`, после ручного создания Machine Identity с Universal Auth и заполнения `data/infisical/mcp.env`. Streamable HTTP доступен только на [127.0.0.1:3001/mcp](http://127.0.0.1:3001/mcp); подключение `infisical` добавлено в тот же проектный [.codex/config.toml](../.codex/config.toml). Его healthcheck проверяет MCP-протокол; credentials и права доступа к API проверяются при реальных обращениях к Infisical.
 
 ## Проверка без изменения Windows
 
@@ -65,7 +106,7 @@ curl.exe --ssl-revoke-best-effort --cacert ./data/pki/trust/root_ca.crt --resolv
 curl.exe --resolve unknown.lan:80:127.0.0.1 -i http://unknown.lan/
 ```
 
-Ожидается HTTP 200 для nginx, Windmill и LiteLLM на health-адресах; защищённый Dagu без сессии перенаправляет в Authentik. Для Kandev ожидается HTTP 503, для неизвестного HTTP Host — 404. Неизвестные HTTPS-имена не получают доверенный сертификат. Во время инициализации приложения nginx может отвечать 502; состояние проверять через `docker compose ps` и журналы. Доверие CA в реальных контейнерах проверяет [tests/integration/https/verify.ps1](tests/integration/https/verify.ps1). Проверка health не заменяет ручное знакомство с интерфейсом.
+Ожидается HTTP 200 для nginx, Windmill и LiteLLM на health-адресах; защищённый Dagu без сессии перенаправляет в Authentik после ручной настройки gateway, а до неё может отвечать ошибкой. Для Kandev ожидается HTTP 503, для неизвестного HTTP Host — 404. Неизвестные HTTPS-имена не получают доверенный сертификат. Во время инициализации приложения nginx может отвечать 502; состояние проверять через `docker compose ps` и журналы. Доверие CA в реальных контейнерах проверяет [tests/integration/https/verify.ps1](tests/integration/https/verify.ps1). Проверка health не заменяет ручное знакомство с интерфейсом.
 
 Для Windows curl с Schannel здесь указан [`--ssl-revoke-best-effort`](https://curl.se/docs/manpage.html#--ssl-revoke-best-effort): локальный CA не публикует CRL, поэтому отсутствие или недоступность сведений об отзыве не блокирует проверку. Цепочка доверия, имя сервера и срок действия сертификата продолжают проверяться. Отключать проверку через `-k` не требуется.
 
@@ -96,4 +137,4 @@ nginx сохраняет access/error logs в [data/nginx/](../data/nginx/); с�
 
 21.11.2026 проверены HTTPS для всех 28 имён из каталога, HTTP→HTTPS, health приложений, доверие Python/Node/curl/Go в контейнерах и настоящее Python-задание Windmill. Принудительная смена серверного сертификата подтвердила автоматический reload nginx без перезапуска контейнера и без смены корня; повторный общий запуск сохранил CA и текущий сертификат. Изолированные проверки PKI включают ограничения выдачи, восстановление после истечения сертификата и отказ при неполном состоянии CA. Процедуры — в [инструкции PKI](services/step-ca/README.md) и [проверках клиентов](tests/integration/https/README.md).
 
-Браузерные проверки охватывают доверенный HTTPS, вход Authentik, доступ к Dagu, Secure cookies, отказ пользователю без группы и защиту от обхода. Infisical проверяется только чтением состояния через gateway: тест не создаёт администратора и не входит в Infisical. Прежние API-bootstrap, renderer и демонстрационные данные удалены; настройка Infisical оставлена пользователю. Безопасные результаты — [browser-summary.json](../data/security/browser-summary.json) и [tls-renewal-summary.json](../data/security/tls-renewal-summary.json). Реальные модели, MCP-серверы, сложные workflows и локальная сеть при включённом VPN остаются за границами этих проверок. Доверие Windows пользователь устанавливает вручную; системный `hosts` и настройки Windows автоматически не изменяются.
+Приведённые результаты относятся к стенду до сброса Authentik. Полные `tls-verify` и браузерные проверки текущей конфигурации требуют повторного запуска после ручной настройки gateway Dagu; прежние проверки входа и политик доступа её больше не подтверждают. [Браузерные проверки](tests/e2e/access/README.md) проверяют защиту Dagu без создания пользователей; проверки входа и доступа требуют явно переданной тестовой учётной записи. Страница и публичное состояние настройки Infisical проверяются чтением без сессии Authentik: тест не создаёт администратора и не входит в Infisical. Безопасный отчёт `data/security/browser-summary.json` создаётся браузерной проверкой; результат проверки продления сертификатов — [tls-renewal-summary.json](../data/security/tls-renewal-summary.json). Реальные модели, MCP-серверы, сложные workflows и локальная сеть при включённом VPN остаются за границами этих проверок. Доверие Windows пользователь устанавливает вручную; системный `hosts` и настройки Windows автоматически не изменяются.

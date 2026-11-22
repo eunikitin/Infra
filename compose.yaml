@@ -39,6 +39,12 @@ services:
       - ./data/pki/issuer:/issuer
       - ./data/pki/trust:/public
       - ./infra/hosts.example:/config/hosts:ro
+      - type: bind
+        source: ./infra/environment/step-ca/templates/server.tpl
+        target: /config/server.tpl
+        read_only: true
+        bind:
+          create_host_path: false
     logging: *default-logging
 
   pki-ca:
@@ -123,8 +129,12 @@ services:
         aliases: [authentik.lan]
       infisical-web:
         aliases: [infisical.lan]
+      openbao-web:
+        aliases: [openbao.lan]
+      vault-web:
+        aliases: [vault.lan]
       verification:
-        aliases: [authentik.lan, infisical.lan, dagu.lan, windmill.lan, litellm.lan, nginx.lan, infra.lan]
+        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, windmill.lan, litellm.lan, nginx.lan, infra.lan]
     volumes:
       - *local-ca-mount
       - type: bind
@@ -166,9 +176,6 @@ services:
       - "8080"
     networks:
       - dagu-backend
-    depends_on:
-      authentik-bootstrap:
-        condition: service_completed_successfully
     volumes:
       - *local-ca-mount
       - type: bind
@@ -194,7 +201,7 @@ services:
     image: postgres:18.7-trixie
     restart: "no"
     env_file:
-      - path: ./infra/litellm/.env
+      - path: ./infra/services/litellm/.env
         required: true
     expose:
       - "5432"
@@ -217,7 +224,7 @@ services:
     command: ["--config", "/app/config.yaml", "--host", "0.0.0.0", "--port", "4000"]
     restart: "no"
     env_file:
-      - path: ./infra/litellm/.env
+      - path: ./infra/services/litellm/.env
         required: true
     environment:
       <<: *local-ca-environment
@@ -233,7 +240,7 @@ services:
     volumes:
       - *local-ca-mount
       - type: bind
-        source: ./infra/litellm/config.yaml
+        source: ./infra/environment/litellm/config.yaml
         target: /app/config.yaml
         read_only: true
         bind:
@@ -368,8 +375,11 @@ services:
     image: postgres:16.15-trixie
     restart: "no"
     env_file:
-      - path: ./data/bootstrap/authentik-db.env
+      - path: ./data/authentik/.env
         required: true
+    environment:
+      POSTGRES_USER: authentik
+      POSTGRES_DB: authentik
     networks: [authentik-backend]
     volumes:
       - type: bind
@@ -391,9 +401,16 @@ services:
     restart: "no"
     shm_size: 512mb
     env_file:
-      - path: ./data/bootstrap/authentik.env
+      - path: ./data/authentik/.env
         required: true
-    environment: *local-ca-environment
+    environment:
+      <<: *local-ca-environment
+      AUTHENTIK_POSTGRESQL__HOST: authentik-db
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
     networks: [authentik-backend, authentik-web]
     expose: ["9000"]
     depends_on:
@@ -416,17 +433,57 @@ services:
       start_period: 90s
     logging: *default-logging
 
+  authentik-mcp:
+    image: ghcr.io/samik081/mcp-authentik:0.9.0@sha256:d85b49670d7f619b1c37c6bc8b149784c3171fc37a9e1bf3a5837eb3e547434c
+    profiles: [mcp]
+    restart: "no"
+    env_file:
+      - path: ./data/authentik/mcp.env
+        required: false
+    environment:
+      AUTHENTIK_URL: http://authentik:9000
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "3000"
+      MCP_ALLOWED_HOSTS: localhost,127.0.0.1,authentik-mcp
+    networks: [authentik-web, authentik-mcp-client]
+    ports:
+      - "127.0.0.1:3000:3000/tcp"
+    depends_on:
+      authentik:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
   authentik-worker:
     image: ghcr.io/goauthentik/server:2026.8.6
     command: [worker]
     restart: "no"
     shm_size: 512mb
     env_file:
-      - path: ./data/bootstrap/authentik.env
+      - path: ./data/authentik/.env
         required: true
-      - path: ./data/bootstrap/authentik-bootstrap.env
-        required: true
-    environment: *local-ca-environment
+    environment:
+      <<: *local-ca-environment
+      AUTHENTIK_POSTGRESQL__HOST: authentik-db
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
     networks: [authentik-backend, authentik-web]
     depends_on:
       pki-init:
@@ -446,36 +503,6 @@ services:
       timeout: 10s
       retries: 15
       start_period: 90s
-    logging: *default-logging
-
-  authentik-bootstrap:
-    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
-    entrypoint: [python, /bootstrap/bootstrap.py]
-    restart: "no"
-    env_file:
-      - path: ./data/bootstrap/authentik-api.env
-        required: true
-    environment:
-      AUTHENTIK_URL: http://authentik:9000
-      PUBLIC_URL: https://authentik.lan
-      PYTHONDONTWRITEBYTECODE: "1"
-    networks: [authentik-web]
-    depends_on:
-      authentik:
-        condition: service_healthy
-      authentik-worker:
-        condition: service_healthy
-    volumes:
-      - type: bind
-        source: ./infra/authentik
-        target: /bootstrap
-        read_only: true
-        bind:
-          create_host_path: false
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
     logging: *default-logging
 
   infisical-db:
@@ -561,6 +588,158 @@ services:
       start_period: 90s
     logging: *default-logging
 
+  infisical-mcp:
+    build:
+      context: ./infra/services/infisical-mcp
+    image: infra-infisical-mcp:local
+    profiles: [mcp]
+    restart: "no"
+    init: true
+    env_file:
+      - path: ./data/infisical/mcp.env
+        required: false
+    environment:
+      INFISICAL_HOST_URL: http://infisical:8080
+    networks: [infisical-web, infisical-mcp-client]
+    ports:
+      - "127.0.0.1:3001:3000/tcp"
+    depends_on:
+      infisical:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health', {signal: AbortSignal.timeout(12000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 15s
+    logging: *default-logging
+
+  openbao:
+    image: quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9
+    # Override the image's dev mode and entrypoint; never initialize or unseal.
+    entrypoint: [bao]
+    command: [server, -config=/etc/openbao/openbao.hcl]
+    restart: "no"
+    networks: [openbao-web]
+    expose: ["8200"]
+    volumes:
+      - type: bind
+        source: ./infra/environment/openbao/openbao.hcl
+        target: /etc/openbao/openbao.hcl
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/openbao/raft
+        target: /openbao/data
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # Reachability only: uninitialized and sealed are expected before manual setup.
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8200/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
+  openbao-mcp:
+    image: hashicorp/vault-mcp-server:0.2.0@sha256:e4e8df2fb7d27f12c5cb8d1c5b37663a9569ad5ce0047fa0281c56a1769222aa
+    profiles: [mcp]
+    restart: "no"
+    user: "65532:65532"
+    env_file:
+      - path: ./data/openbao/mcp.env
+        required: false
+    environment:
+      VAULT_ADDR: http://openbao:8200
+      TRANSPORT_MODE: streamable-http
+      TRANSPORT_HOST: 0.0.0.0
+      TRANSPORT_PORT: "8080"
+    networks: [openbao-web, openbao-mcp-client]
+    ports:
+      - "127.0.0.1:3002:8080/tcp"
+    depends_on:
+      openbao:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Upstream uses scratch (no shell/wget); verify /health and MCP externally.
+    logging: *default-logging
+
+  vault:
+    image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+    # Override the image's dev mode and entrypoint; never initialize or unseal.
+    entrypoint: [vault]
+    command: [server, -config=/etc/vault/vault.hcl]
+    restart: "no"
+    networks: [vault-web]
+    expose: ["8200"]
+    volumes:
+      - type: bind
+        source: ./infra/environment/vault/vault.hcl
+        target: /etc/vault/vault.hcl
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/vault/raft
+        target: /vault/data
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # Reachability only: uninitialized and sealed are expected before manual setup.
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8200/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
+  vault-mcp:
+    image: hashicorp/vault-mcp-server:0.2.0@sha256:e4e8df2fb7d27f12c5cb8d1c5b37663a9569ad5ce0047fa0281c56a1769222aa
+    profiles: [mcp]
+    restart: "no"
+    user: "65532:65532"
+    env_file:
+      - path: ./data/vault/mcp.env
+        required: false
+    environment:
+      VAULT_ADDR: http://vault:8200
+      TRANSPORT_MODE: streamable-http
+      TRANSPORT_HOST: 0.0.0.0
+      TRANSPORT_PORT: "8080"
+    networks: [vault-web, vault-mcp-client]
+    ports:
+      - "127.0.0.1:3003:8080/tcp"
+    depends_on:
+      vault:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Upstream uses scratch (no shell/wget); verify /health and MCP externally.
+    logging: *default-logging
+
   security-verify:
     build:
       context: ./infra/tests/e2e/access
@@ -568,24 +747,17 @@ services:
     image: infra-security-verify:local
     profiles: [verification]
     restart: "no"
-    env_file:
-      - path: ./data/bootstrap/authentik-api.env
-        required: true
     networks: [verification]
     environment:
       <<: *local-ca-environment
       PYTHONDONTWRITEBYTECODE: "1"
+      AUTHENTIK_TEST_USERNAME: ${AUTHENTIK_TEST_USERNAME:-}
+      AUTHENTIK_TEST_PASSWORD: ${AUTHENTIK_TEST_PASSWORD:-}
     volumes:
       - *local-ca-mount
       - type: bind
         source: ./infra/tests/e2e/access
         target: /checks
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./data/bootstrap/admin-credentials.json
-        target: /state/admin-credentials.json
         read_only: true
         bind:
           create_host_path: false
@@ -633,9 +805,17 @@ networks:
     internal: true
   authentik-web:
     internal: true
+  authentik-mcp-client: {}
   infisical-backend:
     internal: true
   infisical-web:
     internal: true
+  infisical-mcp-client: {}
+  openbao-web:
+    internal: true
+  openbao-mcp-client: {}
+  vault-web:
+    internal: true
+  vault-mcp-client: {}
   verification:
     internal: true

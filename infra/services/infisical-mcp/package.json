@@ -1,0 +1,10 @@
+{
+  "name": "infra-infisical-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned Infisical MCP server with a Streamable HTTP gateway",
+  "dependencies": {
+    "@infisical/mcp": "0.1.0",
+    "supergateway": "4.2.2"
+  }
+}

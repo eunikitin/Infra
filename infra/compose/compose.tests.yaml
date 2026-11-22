@@ -1,0 +1,7 @@
+name: infra
+
+# Add verification containers to the same stack; enable the verification profile to run them.
+include:
+  - ./compose.yaml
+  - ./tests/security.yaml
+  - ./tests/tls.yaml

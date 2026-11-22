@@ -1,0 +1,37 @@
+name: infra
+
+# Each fragment resolves its paths relative to its own directory.
+include:
+  - ./services/pki.yaml
+  - ./services/nginx.yaml
+  - ./services/dagu.yaml
+  - ./services/litellm.yaml
+  - ./services/windmill.yaml
+  - ./services/authentik.yaml
+  - ./services/infisical.yaml
+  - ./services/openbao.yaml
+  - ./services/vault.yaml
+
+networks:
+  pki:
+    internal: true
+  dagu-backend:
+    internal: true
+  authentik-backend:
+    internal: true
+  authentik-web:
+    internal: true
+  authentik-mcp-client: {}
+  infisical-backend:
+    internal: true
+  infisical-web:
+    internal: true
+  infisical-mcp-client: {}
+  openbao-web:
+    internal: true
+  openbao-mcp-client: {}
+  vault-web:
+    internal: true
+  vault-mcp-client: {}
+  verification:
+    internal: true

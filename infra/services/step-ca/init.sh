@@ -4,6 +4,7 @@ source /opt/pki/common.sh
 work=$(mktemp -d /tmp/pki-init.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 read_hosts
+[[ -s /config/server.tpl ]] || die 'Required certificate template missing: /config/server.tpl'
 for directory in /ca /offline /issuer /public; do
     [[ -d "$directory" ]] || die "Required persistent mount missing: $directory"
 done
@@ -65,7 +66,7 @@ cmp -s "$work/intermediate.pub" "$work/intermediate-cert.pub" || die 'Intermedia
 
 # Authority policy applies to every issuance path, including possession of the
 # JWK password. No remote admin, ACME, SSH, wildcard, IP, email, or URI issuance.
-atomic_copy /opt/pki/server.tpl /ca/config/server.tpl 600
+atomic_copy /config/server.tpl /ca/config/server.tpl 600
 jq --slurpfile names "$work/hosts.json" '
     .authority.provisioners |= map(select(.name == "infra-nginx" and .type == "JWK")) |
     if (.authority.provisioners | length) != 1 then error("Expected exactly one infra-nginx JWK provisioner") else . end |

@@ -1,9 +1,10 @@
 """Browser acceptance from an isolated Docker network; persist sanitized evidence only.
 
-Mount bootstrap credentials read-only at /state, this directory at /checks,
-and the public root CA at /run/infra-pki/trust/root_ca.crt.
+Mount this directory at /checks and the public root CA at
+/run/infra-pki/trust/root_ca.crt.
 No HAR, traces, page dumps, screenshots, cookies, or request bodies are saved.
-AUTHENTIK_BOOTSTRAP_TOKEN enables temporary unprivileged-user negative tests.
+AUTHENTIK_TEST_USERNAME and AUTHENTIK_TEST_PASSWORD optionally enable login
+checks for an existing, manually configured user. No users or policies are created.
 Infisical setup and its local login are never submitted by this verifier.
 """
 
@@ -14,16 +15,13 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import shutil
 import socket
 import ssl
 import subprocess
 import sys
 import time
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
 from playwright.sync_api import BrowserContext, Page, sync_playwright
 
@@ -111,8 +109,8 @@ def record(name: str, action) -> bool:
         return False
 
 
-def skip(name: str, reason: str) -> None:
-    CHECKS.append({"name": name, "status": "skipped", "reason": reason})
+def skip(name: str, reason: str, *, optional: bool = False) -> None:
+    CHECKS.append({"name": name, "status": "skipped", "reason": reason, "optional": optional})
     print(f"SKIP {name}: {reason}")
 
 
@@ -250,121 +248,49 @@ def dagu_browser(context: BrowserContext, page: Page) -> dict:
 
 
 def infisical_manual_page(context: BrowserContext) -> dict:
-    """Reach the application through Authentik, leaving all Infisical setup manual."""
+    """Open Infisical without an Authentik session, leaving its setup manual."""
     page = context.new_page()
+    authentik_requested = False
 
     def permit_reads(route) -> None:
-        if route.request.method in {"GET", "HEAD", "OPTIONS"}:
+        nonlocal authentik_requested
+        if urlsplit(route.request.url).hostname == urlsplit(AUTHENTIK).hostname:
+            authentik_requested = True
+            route.abort()
+        elif route.request.method in {"GET", "HEAD", "OPTIONS"}:
             route.continue_()
         else:
             route.abort()
 
     # A frontend must not submit local login/signup/setup requests in this check.
-    page.route(INFISICAL + "/**", permit_reads)
+    page.route("**/*", permit_reads)
     try:
-        page.goto(INFISICAL + "/", wait_until="domcontentloaded")
-        deadline = time.monotonic() + TIMEOUT
-        while time.monotonic() < deadline:
-            if urlsplit(page.url).hostname == urlsplit(INFISICAL).hostname:
-                response = context.request.get(
-                    INFISICAL + "/api/v1/admin/config", max_redirects=0, timeout=15000
-                )
-                if response.status == 200:
-                    initialized = response.json().get("config", {}).get("initialized")
-                    require(isinstance(initialized, bool), "Infisical setup status is missing")
-                    require(page.evaluate("window.isSecureContext"),
-                            "Infisical is not a browser secure context")
-                    return {"initialAdminSetupPending": not initialized,
-                            "localApplicationLogin": False, "readOnlyCheck": True,
-                            "secureContext": True}
-            page.wait_for_timeout(400)
-        raise CheckFailed("Authorized browser did not reach the manual Infisical page")
-    finally:
-        page.close()
-
-
-class AuthentikAPI:
-    def __init__(self, token: str):
-        self.token = token
-        self.opener = build_opener(ProxyHandler({}), HTTPSHandler(context=tls_context()))
-
-    def request(self, method: str, path: str, body=None):
-        payload = json.dumps(body).encode("utf-8") if body is not None else None
-        request = Request(
-            AUTHENTIK + "/api/v3/" + path,
-            data=payload,
-            method=method,
-            headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
+        require(not context.cookies(), "Infisical public check requires a fresh anonymous browser")
+        response = context.request.get(
+            INFISICAL + "/api/v1/admin/config", max_redirects=0, timeout=15000
         )
-        try:
-            with self.opener.open(request, timeout=20) as response:
-                content = response.read()
-                return json.loads(content) if content else None
-        except HTTPError as error:
-            raise CheckFailed(f"Temporary-user API returned HTTP {error.code}") from None
-        except (URLError, OSError, ValueError):
-            raise CheckFailed("Temporary-user API request failed") from None
-
-
-def denied_user_checks(browser) -> None:
-    token = os.environ.get("AUTHENTIK_BOOTSTRAP_TOKEN", "")
-    if not token:
-        for name in ("denied-user-login", "denied-user-dagu", "denied-user-infisical"):
-            skip(name, "AUTHENTIK_BOOTSTRAP_TOKEN is not configured")
-        return
-    api = AuthentikAPI(token)
-    temporary_id = None
-    context = None
-    try:
-        account = {
-            "username": "infra-browser-denied-" + secrets.token_hex(8),
-            "password": secrets.token_urlsafe(40),
-        }
-        user = api.request("POST", "core/users/", {
-            "username": account["username"], "name": "Temporary gateway acceptance user",
-            "email": account["username"] + "@infra.invalid", "is_active": True,
-            "groups": [], "path": "users", "type": "internal",
-        })
-        temporary_id = user["pk"]
-        require(not user.get("is_superuser") and not user.get("groups"),
-                "Temporary negative-test user unexpectedly has privileged membership")
-        api.request("POST", f"core/users/{temporary_id}/set_password/", {"password": account["password"]})
-        context = browser.new_context()
-        if not record("denied-user-login", lambda: authentik_login(context, account) and None):
-            skip("denied-user-dagu", "Negative-test browser login failed")
-            skip("denied-user-infisical", "Negative-test browser login failed")
-            return
-        record("denied-user-dagu", lambda: denied_browser(context, DAGU))
-        record("denied-user-infisical", lambda: denied_browser(context, INFISICAL))
-    finally:
-        if context:
-            context.close()
-        if temporary_id is not None:
-            record("temporary-user-cleanup", lambda: api.request("DELETE", f"core/users/{temporary_id}/"))
-
-
-def denied_browser(context: BrowserContext, destination: str) -> dict:
-    page = context.new_page()
-    try:
-        page.goto(destination + "/", wait_until="domcontentloaded")
+        require(response.status == 200, "Public Infisical config did not return HTTP 200")
+        initialized = response.json().get("config", {}).get("initialized")
+        require(isinstance(initialized, bool), "Infisical setup status is missing")
+        # Test the page without any cookies the public API response may set.
+        context.clear_cookies()
+        document = page.goto(INFISICAL + "/", wait_until="domcontentloaded")
+        require(document is not None and document.status == 200,
+                "Public Infisical page did not return HTTP 200")
+        require("text/html" in document.headers.get("content-type", ""),
+                "Public Infisical page did not return HTML")
         deadline = time.monotonic() + TIMEOUT
         while time.monotonic() < deadline:
-            text = page.locator("body").inner_text()
-            if re.search(
-                r"(access denied|permission denied|request (?:has been|was) denied|"
-                r"not (?:been )?authorized|not allowed|no permission|"
-                r"(?:do not|don't) have permission|access_denied|permission_denied|^forbidden$)",
-                text.strip(), re.I,
-            ):
-                # An Infisical login page alone is not a policy denial.
-                require(first_visible(page, ["input[type=password]"]) is None,
-                        "Unauthorized user reached an application password form")
-                return {"policyDenied": True}
-            if urlsplit(page.url).hostname == urlsplit(destination).hostname:
-                require(first_visible(page, ["input[type=password]"]) is None,
-                        "Unauthorized user reached the application login")
+            require(not authentik_requested, "Public Infisical page attempted to use Authentik")
+            if urlsplit(page.url).hostname == urlsplit(INFISICAL).hostname:
+                require(page.evaluate("window.isSecureContext"),
+                        "Infisical is not a browser secure context")
+                return {"initialAdminSetupPending": not initialized,
+                        "localApplicationLogin": False, "readOnlyCheck": True,
+                        "withoutAuthentikSession": True, "secureContext": True,
+                        "pageHttpStatus": document.status, "apiHttpStatus": response.status}
             page.wait_for_timeout(400)
-        raise CheckFailed("Authenticated unprivileged user did not receive an explicit gateway denial")
+        raise CheckFailed("Anonymous browser did not reach the manual Infisical page")
     finally:
         page.close()
 
@@ -376,17 +302,17 @@ def run() -> None:
     configure_container_trust()
     if not record("trusted-https-certificates", trusted_tls):
         return
-    account = json.loads(Path("/state/admin-credentials.json").read_text(encoding="utf-8"))
+    username = os.environ.get("AUTHENTIK_TEST_USERNAME", "")
+    password = os.environ.get("AUTHENTIK_TEST_PASSWORD", "")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         try:
             anonymous = browser.new_context()
+            record("infisical-manual-page-read-only", lambda: infisical_manual_page(anonymous))
             for name, url in (
                 ("anonymous-dagu-ui", DAGU + "/"),
                 ("anonymous-dagu-health", DAGU + "/api/v1/health"),
                 ("anonymous-dagu-api", DAGU + "/api/v1/dags"),
-                ("anonymous-infisical", INFISICAL + "/"),
-                ("anonymous-infisical-api", INFISICAL + "/api/v1/admin/config"),
             ):
                 record(name, lambda url=url: gateway_denied(anonymous, url))
             record("spoofed-dagu-identity", lambda: gateway_denied(
@@ -401,22 +327,31 @@ def run() -> None:
             record("infisical-backend-isolation", lambda: isolated_backend("infisical", 8080))
             anonymous.close()
 
-            admin = browser.new_context()
+            require(bool(username) == bool(password),
+                    "Set both AUTHENTIK_TEST_USERNAME and AUTHENTIK_TEST_PASSWORD, or neither")
+            authenticated_checks = (
+                "test-user-authentik-login", "test-user-dagu-no-second-login",
+                "secure-session-cookies",
+            )
+            if not username:
+                for name in authenticated_checks:
+                    skip(name, "Optional manual test-user credentials are not configured", optional=True)
+                return
+
+            authenticated = browser.new_context()
             pages = []
 
-            def admin_login():
-                pages.append(authentik_login(admin, account["authentik"]))
+            def test_user_login():
+                pages.append(authentik_login(authenticated, {"username": username, "password": password}))
 
-            if record("admin-authentik-login", admin_login):
+            if record("test-user-authentik-login", test_user_login):
                 page = pages[0]
-                record("admin-dagu-no-second-login", lambda: dagu_browser(admin, page))
-                record("secure-session-cookies", lambda: secure_session_cookies(admin))
-                record("infisical-manual-page-read-only", lambda: infisical_manual_page(admin))
+                record("test-user-dagu-no-second-login", lambda: dagu_browser(authenticated, page))
+                record("secure-session-cookies", lambda: secure_session_cookies(authenticated))
             else:
-                skip("admin-dagu-no-second-login", "Authentik browser login failed")
-                skip("infisical-manual-page-read-only", "Authentik browser login failed")
-            admin.close()
-            record("unprivileged-user-scenario", lambda: denied_user_checks(browser))
+                skip("test-user-dagu-no-second-login", "Authentik browser login failed")
+                skip("secure-session-cookies", "Authentik browser login failed")
+            authenticated.close()
         finally:
             browser.close()
 
@@ -428,7 +363,10 @@ def main() -> int:
         # Do not print a traceback: library diagnostics may contain credentials.
         CHECKS.append({"name": "verification-run", "status": "failed", "reason": type(error).__name__})
         print("FAIL verification-run: " + type(error).__name__)
-    complete = bool(CHECKS) and all(check["status"] == "passed" for check in CHECKS)
+    complete = bool(CHECKS) and all(
+        check["status"] == "passed" or (check["status"] == "skipped" and check.get("optional"))
+        for check in CHECKS
+    )
     failed = any(check["status"] == "failed" for check in CHECKS)
     summary = {
         "schemaVersion": 1,

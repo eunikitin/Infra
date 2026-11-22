@@ -2,6 +2,8 @@
 
 `pki-init` один раз создаёт корневой CA и промежуточный CA. `pki-ca` запускает Smallstep `step-ca` в Docker; наружу его порт не публикуется. `pki-issue` получает первый сертификат для nginx, после чего `pki-renew` проверяет его каждые пять минут. Образы `step-ca` и `step` закреплены версией `0.30.2` и digest в [Dockerfile](./Dockerfile).
 
+Канонический [шаблон серверного сертификата](../../environment/step-ca/templates/server.tpl) хранится в конфигурации среды и не включается в образ. Оба варианта Compose подключают его к `pki-init` только для чтения как `/config/server.tpl`; инициализатор копирует применяемую версию в `/ca/config/server.tpl`, внутри постоянных данных CA. Скрипты bootstrap, выпуска и обновления остаются в этом сервисном каталоге.
+
 При обычном запуске используйте общий сценарий [https.ps1](../../https.ps1). Он подготавливает каталоги и запускает сервисы в нужном порядке. Доверие Windows пользователь устанавливает самостоятельно из экспортированного `data/pki/trust/root_ca.cer`: сертификат помещается в **Доверенные корневые центры сертификации** текущего пользователя. SHA-256 отпечаток опубликован рядом в `root_ca.sha256`. Сценарии проекта не меняют системные хранилища доверия и `hosts`.
 
 ## Постоянные данные и доступ контейнеров
@@ -38,11 +40,11 @@ docker compose run --rm --no-deps pki-issue --once --force
 
 ## Изолированные проверки
 
-[test.sh](../../tests/integration/pki/test.sh) создаёт временный CA внутри одноразового контейнера и проверяет повторную инициализацию, отказ при неполном состоянии, экспорт DER, выдачу и ограничение SAN, серверное назначение ключа, принудительное обновление, восстановление истёкшего сертификата и сохранение действующей пары при отказе CA. Тесты находятся вне build context сервиса и монтируются отдельно; постоянные данные проекта не монтируются.
+[test.sh](../../tests/integration/pki/test.sh) создаёт временный CA внутри одноразового контейнера и проверяет повторную инициализацию, отказ при неполном состоянии, экспорт DER, выдачу и ограничение SAN, серверное назначение ключа, принудительное обновление, восстановление истёкшего сертификата и сохранение действующей пары при отказе CA. Тесты находятся вне build context сервиса и монтируются отдельно вместе с каноническим шаблоном сертификата; постоянные данные проекта не монтируются.
 
 ```powershell
 docker build -t infra-pki:local infra/services/step-ca
-docker run --rm --user root --add-host pki-ca:127.0.0.1 --entrypoint /bin/bash --mount type=bind,src=F:\infra\infra\hosts.example,dst=/config/hosts,readonly --mount type=bind,src=F:\infra\infra\tests\integration\pki,dst=/tests,readonly infra-pki:local /tests/test.sh
+docker run --rm --network none --user root --add-host pki-ca:127.0.0.1 --entrypoint /bin/bash --mount type=bind,src=F:\infra\infra\hosts.example,dst=/config/hosts,readonly --mount type=bind,src=F:\infra\infra\environment\step-ca\templates\server.tpl,dst=/config/server.tpl,readonly --mount type=bind,src=F:\infra\infra\tests\integration\pki,dst=/tests,readonly infra-pki:local /tests/test.sh
 ```
 
 Официальные контракты: [политики CA](https://smallstep.com/docs/step-ca/policies/), [шаблоны X.509](https://smallstep.com/docs/step-ca/templates/), [время жизни сертификатов](https://smallstep.com/docs/step-ca/basic-certificate-authority-operations/).

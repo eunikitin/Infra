@@ -3,7 +3,7 @@
 param()
 
 $ErrorActionPreference = 'Stop'
-$repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+$repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $envPath = Join-Path $PSScriptRoot '.env'
 
 function New-RandomHex {
@@ -42,7 +42,7 @@ else {
         ([string]::Join("`n", $lines) + "`n"),
         (New-Object System.Text.UTF8Encoding $false)
     )
-    Write-Output 'Created infra/litellm/.env with random credentials.'
+    Write-Output 'Created infra/services/litellm/.env with random credentials.'
 }
 
 $databasePath = Join-Path $repoRoot 'data/litellm/postgres'

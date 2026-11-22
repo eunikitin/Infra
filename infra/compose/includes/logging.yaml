@@ -1,0 +1,8 @@
+# Templates for extends; this file is not included as a standalone stack.
+services:
+  logging:
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

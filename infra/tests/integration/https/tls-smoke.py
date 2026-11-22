@@ -54,11 +54,16 @@ for host in hosts:
 assert request("infra.lan", "/healthz")[0] == 200
 assert request("litellm.lan", "/health/readiness")[0] == 200
 assert request("windmill.lan", "/api/health/status")[0] == 200
-for host in ("dagu.lan", "infisical.lan"):
-    status, headers = request(host)
-    assert status == 302, (host, status)
-    assert "https://" in headers["location"], (host, "Auth redirect lost HTTPS")
-for host in ("infra.lan", "dagu.lan", "windmill.lan", "litellm.lan", "grafana.lan"):
+status, headers = request("dagu.lan")
+assert status == 302, ("dagu.lan", status)
+assert "https://" in headers["location"], ("dagu.lan", "Auth redirect lost HTTPS")
+status, headers = request("infisical.lan")
+assert status == 200, ("infisical.lan", status)
+assert "text/html" in headers.get("content-type", ""), "Infisical page did not return HTML"
+status, headers = request("infisical.lan", "/api/v1/admin/config")
+assert status == 200, ("Infisical public config", status)
+assert "application/json" in headers.get("content-type", ""), "Infisical config did not return JSON"
+for host in ("infra.lan", "dagu.lan", "infisical.lan", "windmill.lan", "litellm.lan", "grafana.lan"):
     status, headers = request(host, "/tls-smoke?check=1", tls=False)
     assert status == 308 and headers["location"] == f"https://{host}/tls-smoke?check=1", host
 assert request("grafana.lan")[0] == 503
@@ -78,4 +83,5 @@ for host, context in (
 
 print(json.dumps({"status": "passed", "certificateNames": len(hosts),
                   "checks": ["trusted-chain", "all-names", "http-redirects", "health", "auth-redirects",
-                             "planned-service", "unknown-host", "hostname-rejection", "unknown-ca-rejection"]}))
+                             "infisical-public-page", "infisical-public-config", "planned-service",
+                             "unknown-host", "hostname-rejection", "unknown-ca-rejection"]}))

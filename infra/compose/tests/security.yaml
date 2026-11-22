@@ -1,0 +1,29 @@
+# Paths are relative to this file.
+services:
+  security-verify:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    build:
+      context: ../../../infra/tests/e2e/access
+      dockerfile: Dockerfile.verify
+    image: infra-security-verify:local
+    profiles: [verification]
+    restart: "no"
+    networks: [verification]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      AUTHENTIK_TEST_USERNAME: ${AUTHENTIK_TEST_USERNAME:-}
+      AUTHENTIK_TEST_PASSWORD: ${AUTHENTIK_TEST_PASSWORD:-}
+    volumes:
+      - type: bind
+        source: ../../../infra/tests/e2e/access
+        target: /checks
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../data/security
+        target: /evidence
+        bind:
+          create_host_path: false

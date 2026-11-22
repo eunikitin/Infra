@@ -54,8 +54,14 @@ requests/httpx, curl и Go SystemCertPool внутри образа Windmill. HT
 приложения не влияет на результат: доступ может требовать авторизации.
 
 [tls-smoke.py](./tls-smoke.py) проверяет цепочку и все локальные имена,
-перенаправления HTTP, health-адреса, защиту Authentik, заглушки будущих сервисов,
-отказ для неверного имени и недоверенного CA. Запуск из корня репозитория:
+перенаправления HTTP, health-адреса, защиту Dagu через Authentik, штатную страницу
+и публичный `GET /api/v1/admin/config` Infisical без сессии Authentik,
+ожидая HTTP 200 от страницы и API, заглушки будущих сервисов,
+отказ для неверного имени и недоверенного CA. Он требует HTTP 302 в Authentik
+для Dagu. После сброса Authentik сначала вручную настройте provider,
+application и встроенный outpost Dagu: до этого `tls-verify` может завершаться
+ошибкой, даже если сама цепочка TLS исправна. Запуск из корня репозитория после
+[ручной настройки gateway](../../../README.md#authentik-ручная-настройка):
 
 ```powershell
 docker compose --profile verification run --rm --no-deps tls-verify

@@ -18,14 +18,16 @@ try {
         'data/pki/authority', 'data/pki/offline', 'data/pki/issuer',
         'data/pki/trust', 'data/pki/tls', 'data/nginx', 'data/dagu', 'data/security',
         'data/infisical/postgres', 'data/infisical/redis',
+        'data/openbao/raft',
+        'data/vault/raft',
+        'data/authentik/postgres', 'data/authentik/storage',
         'data/windmill/postgres', 'data/windmill/worker-cache',
         'data/windmill/worker-logs', 'data/windmill/extra-cache'
     )) {
         [IO.Directory]::CreateDirectory((Join-Path $repositoryRoot $relative)) | Out-Null
     }
 
-    & (Join-Path $PSScriptRoot 'services/authentik/init.ps1')
-    & (Join-Path $PSScriptRoot 'litellm/init.ps1')
+    & (Join-Path $PSScriptRoot 'services/litellm/init.ps1')
 
     # Preserve existing databases and credentials, including on repeated runs.
     $windmillEnvironment = Join-Path $PSScriptRoot 'windmill/.env'

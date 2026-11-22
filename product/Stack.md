@@ -4,6 +4,7 @@
 
 - [**Hyper-V**](https://learn.microsoft.com/windows-server/virtualization/hyper-v/overview) — виртуальные машины и изоляция окружений.
 - **[Docker](https://www.docker.com/) / [Docker Compose](https://docs.docker.com/compose/)** — контейнеризация и управление сервисами.
+- [**OpenTofu**](https://opentofu.org/docs/) — декларативная конфигурация API-ресурсов в составе Environment as Code. Код группируем по компонентам в [infra/environment/](../infra/environment/), рядом с нативными настройками и workflows. Возможности и границы — в [InfrastructureAsCode.md](../InfrastructureAsCode.md); [первый stack OpenBao](../infra/environment/openbao/stacks/base/README.md) применён через Docker runtime: namespace `infra`, KV v2 mount `kv` внутри него и секрет `litellm/master-key` с существующим ключом LiteLLM созданы с OpenTofu `1.13.9`, `hashicorp/vault` `5.13.0` и OpenBao `2.7.3`. Совпадение ключа подтверждено через API; повторный plan всех трёх ресурсов пуст. Исходный `.env` остаётся источником ключа; LiteLLM на OpenBao не переключён.
 - **[Nginx](https://nginx.org/) / [Caddy](https://caddyserver.com/)** — обратный прокси, HTTPS и маршрутизация запросов.
 - [**Portainer CE**](https://www.portainer.io/) — веб-интерфейс управления Docker, контейнерами, volumes и Compose stacks.
 
@@ -35,6 +36,7 @@
 - [**Semaphore UI**](https://semaphoreui.com/) — веб-интерфейс для запуска Ansible, OpenTofu и других инфраструктурных сценариев.
 - [**Unleash**](https://www.getunleash.io/) — управление feature flags, постепенный выпуск и включение функций без нового деплоя.
 - [**GSD**](https://opengsd.net/) - исполнительный Harness агента
+
 ## 5. LLM-инфраструктура и MCP
 
 - [**LiteLLM Proxy**](https://docs.litellm.ai/) — единый шлюз к LLM-провайдерам, маршрутизация моделей, учёт использования и MCP Gateway.
@@ -78,7 +80,7 @@
 
 ---
 
-**Статус каталога**
+## Статус каталога
 
 - Основной список — выбранные для исследования компоненты и альтернативы.
 - Инструменты с `/` — варианты для сравнения, а не обязательная совместная установка.

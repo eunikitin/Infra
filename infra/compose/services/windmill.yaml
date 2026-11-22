@@ -1,0 +1,117 @@
+# Paths are relative to this file.
+services:
+  windmill-db:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: postgres:18.7-trixie
+    restart: "no"
+    shm_size: 1gb
+    env_file:
+      - path: ../../../infra/windmill/.env
+        required: true
+    expose:
+      - "5432"
+    volumes:
+      - type: bind
+        source: ../../../data/windmill/postgres
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d windmill"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  windmill:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    image: ghcr.io/windmill-labs/windmill:1.881.1
+    restart: "no"
+    env_file:
+      - path: ../../../infra/windmill/.env
+        required: true
+    environment:
+      MODE: server
+      BASE_URL: https://windmill.lan
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      windmill-db:
+        condition: service_healthy
+    expose:
+      - "8000"
+    volumes:
+      - type: bind
+        source: ../../../data/windmill/worker-logs
+        target: /tmp/windmill/logs
+        bind:
+          create_host_path: false
+
+  windmill-worker:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    image: ghcr.io/windmill-labs/windmill:1.881.1
+    restart: "no"
+    env_file:
+      - path: ../../../infra/windmill/.env
+        required: true
+    environment:
+      MODE: worker
+      WORKER_GROUP: default
+      # Windmill clears the process environment when starting Python jobs.
+      # Forward only these public CA paths, never the full worker environment.
+      WHITELIST_ENVS: SSL_CERT_FILE,REQUESTS_CA_BUNDLE,CURL_CA_BUNDLE,GIT_SSL_CAINFO,NODE_EXTRA_CA_CERTS,DENO_CERT,DENO_TLS_CA_STORE
+      PY_INDEX_CERT: /run/infra-pki/trust/ca-bundle.crt
+      DISABLE_NSJAIL: "true"
+      FAVOR_UNSHARE_PID: "false"
+      ENABLE_UNSHARE_PID: "false"
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
+      windmill-db:
+        condition: service_healthy
+    mem_limit: 2g
+    volumes:
+      - type: bind
+        source: ../../../data/windmill/worker-cache
+        target: /tmp/windmill/cache
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../data/windmill/worker-logs
+        target: /tmp/windmill/logs
+        bind:
+          create_host_path: false
+
+  windmill-extra:
+    extends:
+      file: ../includes/cert.yaml
+      service: cert
+    image: ghcr.io/windmill-labs/windmill-extra:1.881.1
+    restart: "no"
+    environment:
+      ENABLE_LSP: "true"
+      ENABLE_MULTIPLAYER: "false"
+      ENABLE_DEBUGGER: "true"
+      ENABLE_GATEWAY: "true"
+      ENABLE_NSJAIL: "false"
+      REQUIRE_SIGNED_DEBUG_REQUESTS: "true"
+      REQUIRE_SIGNED_LSP_REQUESTS: "true"
+      WINDMILL_BASE_URL: http://windmill:8000
+      DEBUG_ALLOWED_ORIGINS: https://windmill.lan
+    depends_on:
+      windmill:
+        condition: service_started
+    expose:
+      - "3000"
+    volumes:
+      - type: bind
+        source: ../../../data/windmill/extra-cache
+        target: /pyls/.cache
+        bind:
+          create_host_path: false
