@@ -2,4 +2,4 @@ packages:
   - tools/*
   - infra/packages/*
   - infra/services/*/automation
-  - infra/automation/operations/*
+  - infra/automation/*

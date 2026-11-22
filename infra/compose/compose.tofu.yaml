@@ -18,13 +18,13 @@ services:
       TF_VAR_litellm_master_key: null
       VAULT_NAMESPACE: ""
       TERRAFORM_VAULT_NAMESPACE_IMPORT: ""
-      PGHOST: tofu-state-postgres
+      PGHOST: opentofu-state-postgres
       PGPORT: "5432"
       PGDATABASE: opentofu
       PGUSER: opentofu
       PGSSLMODE: disable
       PGPASSWORD: null
-    networks: [openbao-web, registry, tofu-state]
+    networks: [openbao-web, registry, opentofu-state]
     volumes:
       - type: bind
         source: ../environment/openbao/stacks/base
@@ -46,6 +46,6 @@ networks:
     external: true
     name: infra_openbao-web
   registry: {}
-  tofu-state:
+  opentofu-state:
     external: true
-    name: infra_tofu-state
+    name: infra_opentofu-state

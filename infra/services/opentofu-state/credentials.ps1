@@ -1,6 +1,6 @@
 # Определяет функцию чтения и проверки POSTGRES_PASSWORD из локального .env.
 
-function Read-TofuStatePassword {
+function Read-OpenTofuStatePassword {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -8,7 +8,7 @@ function Read-TofuStatePassword {
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw 'Create secrets/tofu-state/.env from infra/services/tofu-state/.env.example and fill POSTGRES_PASSWORD manually.'
+        throw 'Create secrets/opentofu-state/.env from infra/services/opentofu-state/.env.example and fill POSTGRES_PASSWORD manually.'
     }
 
     $password = $null
@@ -24,7 +24,7 @@ function Read-TofuStatePassword {
         $password = $Matches[1]
     }
     if ($assignments -ne 1 -or [string]::IsNullOrEmpty($password)) {
-        throw 'Set exactly one nonempty POSTGRES_PASSWORD in secrets/tofu-state/.env.'
+        throw 'Set exactly one nonempty POSTGRES_PASSWORD in secrets/opentofu-state/.env.'
     }
     if ($password -match '[\s"''\x00-\x1F\x7F]') {
         throw 'POSTGRES_PASSWORD must be a literal single-line value without spaces, control characters, or quotes.'

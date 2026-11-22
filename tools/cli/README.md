@@ -8,9 +8,23 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @infra/cli build
+pnpm --filter @infra/cli... build
 node tools/cli/dist/index.mjs --help
 ```
+
+## Запуск операций
+
+```sh
+infra operation health
+infra o health --services tofu-state
+infra o health --root F:/infra -s tofu-state
+```
+
+После имени операции укажите `--services` или `-s` и перечислите имена сервисов через пробел. Без этого флага команда обходит все найденные сервисы. Если в списке есть неизвестное имя, команда завершится с ошибкой до запуска операций.
+
+CLI ищет собранные пакеты в `infra/services/*/automation` относительно корня репозитория. При запуске из другого каталога укажите корень через `--root <path>` или переменную `INFRA_ROOT`. По умолчанию используется текущий каталог. При необходимости соберите пакет нужного сервиса, например `pnpm --filter @infra/service-tofu-state... build`.
+
+Команда выводит статус каждого сервиса. Если хотя бы один сервис вернул `failed`, код завершения равен 1. Статус `unsupported` означает, что сервис не предоставляет указанную операцию.
 
 ## Глобальная установка
 

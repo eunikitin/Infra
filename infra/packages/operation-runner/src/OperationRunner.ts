@@ -1,17 +1,16 @@
-import type { InfraService, OperationContext, ServiceOperationResult } from '@infra/core'
+import type { OperationContext, ServiceOperationResult } from '@infra/core'
+import type { LoadedPackage } from './servicePackages'
 import { glob } from 'node:fs/promises'
-import { isAbsolute, relative, resolve } from 'node:path'
+import { isAbsolute, resolve } from 'node:path'
 import { ServiceOperationStatus } from '@infra/core'
 import { loadService } from './loadService'
+import { packageLabel, validateServiceNames } from './servicePackages'
 
 export interface OperationRunnerSettings {
   rootDir: string
   /** Glob matching service automation package directories, relative to rootDir. */
   servicesGlob: string
 }
-
-type LoadedPackage = { packageDir: string, service: InfraService, error?: never }
-  | { packageDir: string, service?: never, error: string }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error
@@ -45,6 +44,7 @@ export class OperationRunner {
     if (operationName.trim().length === 0) {
       throw new Error('Operation name must not be empty.')
     }
+
     if (services?.length === 0) {
       return []
     }
@@ -53,49 +53,21 @@ export class OperationRunner {
       ? undefined
       : new Set(services)
     const packages = await this.loadPackages()
-    const knownServices = new Map<string, string>()
-
-    for (const entry of packages) {
-      if (!entry.service) {
-        continue
-      }
-      const previousDir = knownServices.get(entry.service.name)
-      if (previousDir !== undefined) {
-        throw new Error(
-          `Duplicate service name "${entry.service.name}" in ${previousDir} and ${entry.packageDir}.`,
-        )
-      }
-      knownServices.set(entry.service.name, entry.packageDir)
-    }
-
-    if (requested) {
-      const unknownServices = [...requested].filter(name => !knownServices.has(name))
-      if (unknownServices.length > 0) {
-        const failures = packages
-          .filter(entry => entry.error !== undefined)
-          .map(entry => `${this.packageLabel(entry.packageDir)}: ${entry.error}`)
-        const details = failures.length > 0
-          ? ` Failed to load packages: ${failures.join('; ')}`
-          : ''
-        throw new Error(`Unknown services: ${unknownServices.join(', ')}.${details}`)
-      }
-    }
+    validateServiceNames(packages, requested, this.context.rootDir)
 
     const results: ServiceOperationResult<unknown>[] = []
     for (const entry of packages) {
-      if (!entry.service) {
-        if (!requested) {
-          results.push({
-            service: this.packageLabel(entry.packageDir),
-            status: ServiceOperationStatus.Failed,
-            error: entry.error,
-          })
-        }
+      const service = entry.service
+      if (requested && (!service || !requested.has(service.name))) {
         continue
       }
 
-      const service = entry.service
-      if (requested && !requested.has(service.name)) {
+      if (!service) {
+        results.push({
+          service: packageLabel(this.context.rootDir, entry.packageDir),
+          status: ServiceOperationStatus.Failed,
+          error: entry.error,
+        })
         continue
       }
 
@@ -145,9 +117,5 @@ export class OperationRunner {
       }
     }
     return packages
-  }
-
-  private packageLabel(packageDir: string): string {
-    return relative(this.context.rootDir, packageDir).replaceAll('\\', '/')
   }
 }

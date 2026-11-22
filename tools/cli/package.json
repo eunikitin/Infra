@@ -18,7 +18,7 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "lint": "eslint --cache",
-    "prepack": "pnpm run build",
+    "prepack": "pnpm --filter @infra/cli... build",
     "typecheck": "tsc"
   },
   "dependencies": {
@@ -27,6 +27,8 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
+    "@infra/core": "workspace:*",
+    "@infra/operation-runner": "workspace:*",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "eslint-plugin-slop": "^0.1.3",

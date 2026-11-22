@@ -77,9 +77,9 @@ CLI, MCP и задания Dagu используют эти пакеты чер�
     │   ├── litellm/
     │   │   ├── container/
     │   │   └── automation/               # @infra/service-litellm
-    │   └── tofu-state/
+    │   └── opentofu-state/
     │       ├── container/
-    │       └── automation/               # @infra/service-tofu-state
+    │       └── automation/               # @infra/service-opentofu-state
     │
     ├── environment/
     │   ├── openbao/

@@ -1,4 +1,0 @@
-name: infra
-
-include:
-  - ./services/tofu-state.yaml

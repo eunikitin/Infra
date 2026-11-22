@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
-import { stderr } from 'node:process'
+import process from 'node:process'
 import { log } from '@clack/prompts'
 import { Command } from 'commander'
 import packageJson from '../package.json' with { type: 'json' }
+import { registerHealthCommand } from './commands/health'
+import { registerOperationCommand } from './commands/operation'
 
 const program = new Command()
   .name('infra')
@@ -11,8 +13,8 @@ const program = new Command()
   .version(packageJson.version)
   .configureOutput({
     outputError(message, write) {
-      if (stderr.isTTY) {
-        log.error(message.trimEnd(), { output: stderr, spacing: 0 })
+      if (process.stderr.isTTY) {
+        log.error(message.trimEnd(), { output: process.stderr, spacing: 0 })
       }
       else {
         write(message)
@@ -21,4 +23,12 @@ const program = new Command()
   })
   .action(() => program.outputHelp())
 
-program.parse()
+registerOperationCommand(program)
+registerHealthCommand(program)
+
+program.parseAsync().catch((error: unknown) => {
+  const message = error instanceof Error
+    ? error.message
+    : String(error)
+  program.error(`error: ${message}`)
+})

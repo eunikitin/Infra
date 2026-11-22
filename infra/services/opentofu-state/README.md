@@ -1,21 +1,21 @@
 # PostgreSQL для state OpenTofu
 
-Отдельный PostgreSQL 18 предназначен для state OpenTofu. Контейнер `tofu-state-postgres` доступен только в Docker-сети `infra_tofu-state`, без публикации порта на хост. Каноническое определение сервиса — [tofu-state.yaml](../../compose/services/tofu-state.yaml); отдельный [Compose entry](../../compose/compose.tofu-state.yaml) запускает его без остальных сервисов. Профиль `tofu-state` исключает БД из обычного запуска всех сервисов; явное указание `tofu-state-postgres` в команде ниже включает её. Отсутствие локального файла пароля не мешает чтению общего Compose-конфига.
+Отдельный PostgreSQL 18 предназначен для state OpenTofu. Контейнер `tofu-state-postgres` доступен только в Docker-сети `infra_tofu-state`, без публикации порта на хост. Каноническое определение сервиса — [tofu-state.yaml](../../compose/services/tofu-state.yaml); отдельный [Compose entry](../../compose/compose.tofu-state.yaml) запускает его без остальных сервисов. Профиль `tofu-state` исключает БД из обычного запуска всех сервисов. Отсутствие локального файла пароля не мешает чтению общего Compose-конфига.
 
-Требуется Docker Compose 2.30.0 или новее: с этой версии поддерживается [`env_file.format: raw`](https://docs.docker.com/reference/compose-file/services/#format).
+Установите команду `infra` по инструкции в [README CLI](../../../tools/cli/README.md). Из корня репозитория соберите пакет операций сервиса и вызовите `bootstrap`.
 
-Из корня репозитория:
-
-```powershell
-./infra/services/tofu-state/prepare.ps1
+```sh
+pnpm --filter @infra/service-tofu-state... build
+infra operation bootstrap --services tofu-state
 ```
 
-Скрипт создаёт каталог данных и первоначальный локальный `secrets/tofu-state/.env` с пустым `POSTGRES_PASSWORD`. Пользователь вручную заполняет значение из Bitwarden; автоматического чтения Bitwarden и генерации пароля нет. [Шаблон](./.env.example) хранится в Git, локальный файл исключён из Git целиком вместе с каталогом `secrets/`.
+Операция создаёт каталоги данных и секретов, затем проверяет локальный `secrets/tofu-state/.env`. При отсутствии файла она копирует шаблон с пустым `POSTGRES_PASSWORD` и сообщает об ошибке проверки. Заполните пароль вручную из Bitwarden и повторите `infra operation bootstrap --services tofu-state`. Локальный файл исключён из Git вместе с каталогом `secrets/`. [Шаблон .env](./.env.example)
 
-Значение задаётся одной строкой `POSTGRES_PASSWORD=...`, без пробелов и кавычек. Символы `$` и `#` передаются буквально благодаря `env_file.format: raw`. Файл допускает только эту единственную переменную и отдельные строки комментариев. После заполнения:
+Значение задаётся одной строкой `POSTGRES_PASSWORD=...` без пробелов и кавычек. Символы `$` и `#` передаются буквально благодаря `env_file.format: raw`. Файл допускает пустые строки и отдельные строки комментариев.
 
-```powershell
-./infra/services/tofu-state/prepare.ps1
+После успешной подготовки запустите PostgreSQL отдельной командой из корня репозитория. Для запуска требуется Docker Compose 2.30.0 или новее с поддержкой `env_file.format: raw`. [Документация Compose](https://docs.docker.com/reference/compose-file/services/#format)
+
+```sh
 docker compose -f infra/compose/compose.tofu-state.yaml up -d --wait tofu-state-postgres
 ```
 
