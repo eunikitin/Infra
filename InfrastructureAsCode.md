@@ -136,7 +136,7 @@ data/iac/
 
 Для backend `pg` [PostgreSQL](./infra/compose/compose.yaml) создаёт чистую базу `opentofu` в `data/opentofu-state/pgdata/`. Постоянные данные прежнего контейнера лежат в `data/opentofu-state/postgres/`.
 
-Команда `infra bootstrap` запрашивает сначала парольную фразу шифрования, затем пароль PostgreSQL. Оба значения берём из Bitwarden. Пароль PostgreSQL передаётся Compose через окружение дочернего процесса. Парольная фраза проверяется при вводе. Команда завершает работу после готовности PostgreSQL. При отдельном запуске OpenTofu парольную фразу передаём заново через `TF_VAR_state_encryption_passphrase`. Она нужна для чтения и записи зашифрованного state и сохранённых планов. [Шифрование OpenTofu](https://opentofu.org/docs/v1.13/language/state/encryption/)
+Команда `infra bootstrap` скрыто запрашивает парольную фразу шифрования и пароль PostgreSQL из Bitwarden. После запуска базы операция `health` проверяет пароль PostgreSQL по TCP и подтверждает парольную фразу чтением существующего state. Для пустой базы `health` сообщает, что фраза ещё не подтверждена. При отдельном вызове `infra health` значения передаются через `OPENTOFU_POSTGRESQL_PASSWORD` и `OPENTOFU_STATE_ENCRYPTION_PASSPHRASE`. При прямом запуске OpenTofu к имени переменной фразы добавляется штатный префикс `TF_VAR_`. [Шифрование OpenTofu](https://opentofu.org/docs/v1.13/language/state/encryption/)
 
 Пустой state не содержит привязки к уже созданным ресурсам OpenBao. Запуск `apply` для этого стека может попытаться создать их повторно.
 

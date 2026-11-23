@@ -23,7 +23,7 @@ services:
     environment:
       POSTGRES_USER: opentofu
       POSTGRES_DB: opentofu
-      POSTGRES_PASSWORD: "${INFRA_POSTGRES_PASSWORD:-}"
+      POSTGRES_PASSWORD: "${OPENTOFU_POSTGRESQL_PASSWORD:-}"
     networks:
       - opentofu-state
     volumes:

@@ -1,5 +1,10 @@
 {
   "name": "infra",
   "private": true,
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.21.0",
+
+  "scripts": {
+    "build": "pnpm -r run build",
+    "build:watch": "pnpm run build && pnpm -r --parallel run dev --no-clean"
+  }
 }

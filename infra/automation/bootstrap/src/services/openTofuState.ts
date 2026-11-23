@@ -1,4 +1,5 @@
 import type { OperationContext } from '@infra/core'
+import type { OpenTofuStateHealthResult } from '@infra/service-opentofu-state'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -7,7 +8,11 @@ import { health, bootstrap as prepareOpenTofuState } from '@infra/service-opento
 
 const executeFile = promisify(execFile)
 
-export async function bootstrapOpenTofuState(context: OperationContext, postgresPassword: string): Promise<void> {
+export async function bootstrapOpenTofuState(
+  context: OperationContext,
+  postgresPassword: string,
+  stateEncryptionPassphrase: string,
+): Promise<OpenTofuStateHealthResult> {
   await prepareOpenTofuState(context)
 
   try {
@@ -27,7 +32,7 @@ export async function bootstrapOpenTofuState(context: OperationContext, postgres
       env: {
         ...process.env,
         COMPOSE_REMOVE_ORPHANS: 'false',
-        INFRA_POSTGRES_PASSWORD: postgresPassword,
+        OPENTOFU_POSTGRESQL_PASSWORD: postgresPassword,
       },
     })
   }
@@ -41,5 +46,5 @@ export async function bootstrapOpenTofuState(context: OperationContext, postgres
     throw new Error(`Could not start opentofu-state-postgres and wait for its health check${detail}.`)
   }
 
-  await health(context, postgresPassword)
+  return health(context, postgresPassword, stateEncryptionPassphrase)
 }

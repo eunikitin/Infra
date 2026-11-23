@@ -1,58 +1,34 @@
 import type { OperationContext } from '@infra/core'
-import { execFile } from 'node:child_process'
-import { isAbsolute, join } from 'node:path'
+import type { OpenTofuStateHealthResult } from '../lib/readEncryptedState'
+import { isAbsolute } from 'node:path'
 import process from 'node:process'
-import { promisify } from 'node:util'
+import { queryPostgreSql } from '../lib/queryPostgreSql'
+import { readEncryptedState } from '../lib/readEncryptedState'
 
-const executeFile = promisify(execFile)
-const serviceName = 'opentofu-state-postgres'
-
-export async function health(context: OperationContext, postgresPassword = process.env.INFRA_POSTGRES_PASSWORD): Promise<void> {
+export async function health(
+  context: OperationContext,
+  postgresPassword = process.env.OPENTOFU_POSTGRESQL_PASSWORD,
+  passphrase = process.env.OPENTOFU_STATE_ENCRYPTION_PASSPHRASE,
+): Promise<OpenTofuStateHealthResult> {
   if (!isAbsolute(context.rootDir)) {
     throw new Error('opentofu-state health requires an absolute rootDir.')
   }
   if (!postgresPassword) {
-    throw new Error('Set INFRA_POSTGRES_PASSWORD to run the PostgreSQL health check independently.')
+    throw new Error('Set OPENTOFU_POSTGRESQL_PASSWORD to run the PostgreSQL health check independently.')
   }
 
-  try {
-    await executeFile('docker', [
-      'compose',
-      '-f',
-      join(context.rootDir, 'infra/compose/compose.yaml'),
-      'exec',
-      '--no-tty',
-      '--interactive=false',
-      '--env',
-      'PGPASSWORD',
-      '--env',
-      'PGREQUIREAUTH=scram-sha-256,md5,password',
-      serviceName,
-      'psql',
-      '--no-psqlrc',
-      '--no-password',
-      '--host',
-      serviceName,
-      '--username',
-      'opentofu',
-      '--dbname',
-      'opentofu',
-      '--set=ON_ERROR_STOP=1',
-      '--command',
-      'SELECT 1',
-    ], {
-      cwd: context.rootDir,
-      windowsHide: true,
-      timeout: 10_000,
-      env: { ...process.env, PGPASSWORD: postgresPassword },
-    })
+  const hasTable = await queryPostgreSql(context, postgresPassword, `SELECT to_regclass('openbao_base.states') IS NOT NULL`)
+  if (!hasTable) {
+    return 'empty'
   }
-  catch (error) {
-    if (error instanceof Error && 'stderr' in error && typeof error.stderr === 'string'
-      && error.stderr.includes('password authentication failed')) {
-      throw new Error('PostgreSQL rejected the supplied password.')
-    }
 
-    throw new Error('Could not connect to PostgreSQL and execute the health check.')
+  const hasState = await queryPostgreSql(context, postgresPassword, `SELECT EXISTS (SELECT 1 FROM openbao_base.states WHERE name = 'default')`)
+  if (!hasState) {
+    return 'empty'
   }
+  if (!passphrase) {
+    throw new Error('Set OPENTOFU_STATE_ENCRYPTION_PASSPHRASE to check existing OpenTofu state independently.')
+  }
+
+  return readEncryptedState(context, postgresPassword, passphrase)
 }

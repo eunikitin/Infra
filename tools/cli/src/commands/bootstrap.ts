@@ -16,22 +16,11 @@ export function registerBootstrapCommand(program: Command): void {
         throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
       }
 
-      if (isCancel(await password({
-        message: 'OpenTofu state encryption passphrase',
-        output: process.stderr,
-        validate: value => Buffer.byteLength(value ?? '') < 16
-          ? 'Enter a passphrase of at least 16 bytes.'
-          : undefined,
-      }))) {
-        process.exitCode = 130
-        return
-      }
-
       const postgresPassword = await password({
-        message: 'PostgreSQL password',
+        message: 'OpenTofu database password',
         output: process.stderr,
         validate: value => !value
-          ? 'Enter the PostgreSQL password.'
+          ? 'Enter the OpenTofu database password.'
           : undefined,
       })
       if (isCancel(postgresPassword)) {
@@ -39,8 +28,23 @@ export function registerBootstrapCommand(program: Command): void {
         return
       }
 
+      const stateEncryptionPassphrase = await password({
+        message: 'OpenTofu state encryption passphrase',
+        output: process.stderr,
+        validate: value => Buffer.byteLength(value ?? '') < 16
+          ? 'Enter a passphrase of at least 16 bytes.'
+          : undefined,
+      })
+      if (isCancel(stateEncryptionPassphrase)) {
+        process.exitCode = 130
+        return
+      }
+
       const rootDir = resolve(root ?? '.')
-      await bootstrap({ rootDir }, postgresPassword)
-      process.stdout.write('PostgreSQL for OpenTofu state is ready.\n')
+      const { stateEncryption } = await bootstrap({ rootDir }, postgresPassword, stateEncryptionPassphrase)
+      process.stdout.write('OpenTofu database is ready.\n')
+      process.stdout.write(stateEncryption === 'verified'
+        ? 'OpenTofu state encryption passphrase verified.\n'
+        : 'OpenTofu state is empty. The encryption passphrase is still unverified.\n')
     })
 }

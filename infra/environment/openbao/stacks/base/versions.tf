@@ -14,7 +14,7 @@ terraform {
 
   encryption {
     key_provider "pbkdf2" "bootstrap" {
-      passphrase = var.state_encryption_passphrase
+      passphrase = var.OPENTOFU_STATE_ENCRYPTION_PASSPHRASE
     }
 
     method "aes_gcm" "bootstrap" {
