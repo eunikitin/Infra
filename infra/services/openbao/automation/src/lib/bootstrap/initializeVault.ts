@@ -2,15 +2,13 @@ import type { Stats } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { lstat, mkdir, open, readFile, unlink } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import process from 'node:process'
+import { keysFile } from '../openBaoPaths'
 import { baoExecArgs } from './baoExecArgs'
 import { getVaultSealStatus } from './unsealVault'
 
 export type VaultInitializationStatus = 'initialized' | 'already-initialized'
-
-const keysDirectory = 'secrets/openbao'
-const keysFile = `${keysDirectory}/keys.txt`
 
 async function verifyKeysFile(path: string, allowMissing = false): Promise<void> {
   const contents = await readFile(path, 'utf8').catch((error: unknown) => {
@@ -54,7 +52,7 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
     return 'already-initialized'
   }
 
-  await mkdir(join(rootDir, keysDirectory), { recursive: true, mode: 0o700 })
+  await mkdir(dirname(keysPath), { recursive: true, mode: 0o700 })
   const file = await open(keysPath, 'wx', 0o600).catch((error: unknown) => {
     if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
       throw new Error(`${keysFile} already exists while OpenBao is uninitialized. Check whether another bootstrap is running and inspect the existing file before retrying.`)

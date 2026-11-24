@@ -3,6 +3,7 @@
 import process from 'node:process'
 import { log } from '@clack/prompts'
 import { registerBootstrapCommand } from '@infra/operation-bootstrap'
+import { registerResetCommand } from '@infra/operation-reset'
 import { Command } from 'commander'
 import packageJson from '../package.json' with { type: 'json' }
 import { registerHealthCommand } from './commands/health'
@@ -25,6 +26,7 @@ const program = new Command()
   .action(() => program.outputHelp())
 
 registerBootstrapCommand(program)
+registerResetCommand(program)
 registerOperationCommand(program)
 registerHealthCommand(program)
 

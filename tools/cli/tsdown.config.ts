@@ -8,6 +8,7 @@ export default defineConfig({
     alwaysBundle: [
       '@infra/core',
       '@infra/operation-bootstrap',
+      '@infra/operation-reset',
       '@infra/operation-runner',
       '@infra/service-openbao',
       '@infra/service-opentofu-state',
