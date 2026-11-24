@@ -1,81 +1,15 @@
+import type { BaoContext } from './bao'
 import { Buffer } from 'node:buffer'
-import { spawn } from 'node:child_process'
 import { createPrivateKey, X509Certificate } from 'node:crypto'
-import { once } from 'node:events'
-import { join } from 'node:path'
-import process from 'node:process'
-import { Readable } from 'node:stream'
-import { text } from 'node:stream/consumers'
-import { pipeline } from 'node:stream/promises'
+import { bao } from './bao'
 import { validateRootCertificate } from './rootCaFiles'
 
-export interface RootCaVaultContext {
-  rootDir: string
-  vaultToken: string
-}
-
-type BaoOperation = 'list' | 'read' | 'write'
+export type RootCaVaultContext = BaoContext
 
 interface Issuer {
   certificate: X509Certificate
   keyId: string
   canSign: boolean
-}
-
-export async function bao(
-  context: RootCaVaultContext,
-  operation: BaoOperation,
-  path: string,
-  args: string[] = [],
-  input?: Buffer,
-): Promise<unknown> {
-  try {
-    const child = spawn('docker', [
-      'compose',
-      '-f',
-      join(context.rootDir, 'infra/compose/compose.yaml'),
-      'exec',
-      '--no-tty',
-      `--interactive=${input !== undefined}`,
-      '--env',
-      'BAO_ADDR=http://127.0.0.1:8200',
-      '--env',
-      'BAO_MAX_RETRIES=0',
-      '--env',
-      'BAO_TOKEN',
-      'openbao',
-      'bao',
-      operation,
-      '-format=json',
-      '-namespace=infra',
-      path,
-      ...args,
-    ], {
-      cwd: context.rootDir,
-      env: { ...process.env, BAO_TOKEN: context.vaultToken },
-      stdio: ['pipe', 'pipe', 'ignore'],
-      timeout: 30_000,
-      windowsHide: true,
-    })
-    const [[code], stdout] = await Promise.all([
-      once(child, 'close'),
-      text(child.stdout),
-      pipeline(Readable.from(input
-        ? [input]
-        : []), child.stdin),
-    ])
-    // bao list -format=json returns an empty object and status 2 for an empty collection.
-    if (operation === 'list' && code === 2 && stdout.trim() === '{}') {
-      return []
-    }
-    if (code === 0) {
-      return JSON.parse(stdout)
-    }
-  }
-  catch {
-    // Unfiltered command errors and server responses can contain submitted key material.
-  }
-  throw new Error(`OpenBao could not ${operation} infra/${path}. Check the service, permissions and PKI configuration.`)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

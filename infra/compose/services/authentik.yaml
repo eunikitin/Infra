@@ -6,12 +6,10 @@ services:
       service: logging
     image: postgres:16.15-trixie
     restart: "no"
-    env_file:
-      - path: ../../../data/authentik/.env
-        required: true
     environment:
       POSTGRES_USER: authentik
       POSTGRES_DB: authentik
+      POSTGRES_PASSWORD: "${INFRA_AUTHENTIK_POSTGRES_PASSWORD:-}"
     networks: [authentik-backend]
     volumes:
       - type: bind
@@ -20,7 +18,7 @@ services:
         bind:
           create_host_path: false
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "authentik", "-d", "authentik"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "authentik", "-d", "authentik"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -34,13 +32,12 @@ services:
     command: [server]
     restart: "no"
     shm_size: 512mb
-    env_file:
-      - path: ../../../data/authentik/.env
-        required: true
     environment:
       AUTHENTIK_POSTGRESQL__HOST: authentik-db
       AUTHENTIK_POSTGRESQL__NAME: authentik
       AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: "${INFRA_AUTHENTIK_POSTGRES_PASSWORD:-}"
+      AUTHENTIK_SECRET_KEY: "${INFRA_AUTHENTIK_SECRET_KEY:-}"
       AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
       AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
@@ -107,13 +104,15 @@ services:
     command: [worker]
     restart: "no"
     shm_size: 512mb
-    env_file:
-      - path: ../../../data/authentik/.env
-        required: true
     environment:
+      AUTHENTIK_BOOTSTRAP_EMAIL: "${AUTHENTIK_BOOTSTRAP_EMAIL:-}"
+      AUTHENTIK_BOOTSTRAP_PASSWORD: "${AUTHENTIK_BOOTSTRAP_PASSWORD:-}"
+      AUTHENTIK_BOOTSTRAP_TOKEN: "${AUTHENTIK_BOOTSTRAP_TOKEN:-}"
       AUTHENTIK_POSTGRESQL__HOST: authentik-db
       AUTHENTIK_POSTGRESQL__NAME: authentik
       AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: "${INFRA_AUTHENTIK_POSTGRES_PASSWORD:-}"
+      AUTHENTIK_SECRET_KEY: "${INFRA_AUTHENTIK_SECRET_KEY:-}"
       AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
       AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"

@@ -64,13 +64,13 @@ Bootstrap публикует активный корень в `data/pki/trust/ro
 
 ## 4. Authentik
 
-### [ ] Настраиваем первого администратора вручную
+### [x] Автоматически инициализируем Authentik и первого администратора
 
-Запускаем сервер и worker с собственной базой PostgreSQL. При чистой установке открываем `https://authentik.lan/` и задаём данные администратора в штатном мастере. При повторном запуске используем существующую учётную запись. [Первый вход](../infra/README.md#первый-вход)
+При чистой установке генерируем пароль администратора `akadmin` и API-токен, сохраняем их вместе с секретами PostgreSQL и Authentik в `kv/authentik` пространства имён `infra` в OpenBao и запускаем PostgreSQL, сервер и worker Authentik. Передаём worker `AUTHENTIK_BOOTSTRAP_EMAIL`, `AUTHENTIK_BOOTSTRAP_PASSWORD` и `AUTHENTIK_BOOTSTRAP_TOKEN`. Адрес по умолчанию — `akadmin@authentik.lan`. Для первой установки его можно задать через `AUTHENTIK_BOOTSTRAP_EMAIL`. При повторном запуске используем существующую базу и секреты без их перезаписи. Проверяем, что API принимает токен активного администратора. При ошибке останавливаем шаг. [Реализация](../infra/automation/bootstrap/src/startAuthentik.ts) · [Автоматическая установка](https://docs.goauthentik.io/install-config/automated-install/)
 
 ### [ ] Инициализируем настройки Authentik через OpenTofu
 
-Для подключения нужен API-токен. Для Dagu уже доступен `infra bootstrap --authentik`. В работающем Authentik он создаёт приложение и proxy provider, назначает группу доступа и подключает provider к встроенному outpost. [Стек Dagu](../infra/environment/authentik/stacks/dagu/)
+Передаём токен из OpenBao через `AUTHENTIK_TOKEN` и автоматически применяем стеки Authentik в составе `infra bootstrap`. Ручная настройка через браузер не требуется. [Стек Dagu](../infra/environment/authentik/stacks/dagu/)
 
 ## 5. Dagu
 

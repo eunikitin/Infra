@@ -8,6 +8,7 @@ import { promisify } from 'node:util'
 import baseStack from '../stacks/base/stack.json' with { type: 'json' }
 import pkiStack from '../stacks/pki/stack.json' with { type: 'json' }
 
+export { createAuthentikCredentials, readAuthentikCredentials } from './authentikCredentials'
 export { bootstrapPkiCertificates } from './bootstrapPkiCertificates'
 export { recoveryRootPath } from './rootCaFiles'
 

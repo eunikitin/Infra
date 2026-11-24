@@ -1,8 +1,9 @@
 import type { Buffer } from 'node:buffer'
 import type { RootCaVaultContext } from './rootCaVault'
 import { X509Certificate } from 'node:crypto'
+import { bao } from './bao'
 import { runLocalOpenSsl } from './rootCaFiles'
-import { bao, resultData } from './rootCaVault'
+import { resultData } from './rootCaVault'
 
 const csrBegin = '-----BEGIN CERTIFICATE REQUEST-----'
 const csrEnd = '-----END CERTIFICATE REQUEST-----'

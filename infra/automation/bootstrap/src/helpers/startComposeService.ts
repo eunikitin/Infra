@@ -8,9 +8,10 @@ const executeFile = promisify(execFile)
 
 export async function startComposeService(
   context: OperationContext,
-  service: string,
+  service: string | string[],
   { environment, reconcile = false }: { environment?: NodeJS.ProcessEnv, reconcile?: boolean } = {},
 ): Promise<void> {
+  const services = [service].flat()
   try {
     await executeFile('docker', [
       'compose',
@@ -21,7 +22,7 @@ export async function startComposeService(
       ...(reconcile
         ? []
         : ['--no-deps', '--no-recreate']),
-      service,
+      ...services,
     ], {
       cwd: context.rootDir,
       windowsHide: true,
@@ -39,6 +40,6 @@ export async function startComposeService(
     const detail = typeof code === 'number' || (typeof code === 'string' && /^[A-Z][A-Z0-9_]*$/.test(code))
       ? ` (${code})`
       : ''
-    throw new Error(`Could not start ${service} and wait for its health check${detail}.`)
+    throw new Error(`Could not start ${services.join(', ')} and wait for health checks${detail}.`)
   }
 }

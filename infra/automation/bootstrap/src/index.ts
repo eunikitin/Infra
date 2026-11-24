@@ -18,12 +18,13 @@ import { applyApprovedStackPlan } from './helpers/applyApprovedStackPlan'
 import { getOpenTofuApiToken } from './helpers/getOpenTofuApiToken'
 import { promptSecret } from './helpers/promptSecret'
 import { startComposeService } from './helpers/startComposeService'
+import { startAuthentik } from './startAuthentik'
 import { startOpenBao } from './startOpenBao'
 
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Bootstrap OpenTofu state, OpenBao and Nginx')
+    .description('Bootstrap OpenTofu state, OpenBao, Nginx and Authentik')
     .addArgument(new Argument('[stack]', 'Configure only this stack on an existing installation').choices(['pki']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .option('--authentik', 'Also configure Dagu in Authentik')
@@ -108,11 +109,14 @@ export function registerBootstrapCommand(program: Command): void {
         await startComposeService(context, 'nginx', { reconcile: true })
         process.stdout.write('Nginx is ready at https://infra.lan/\n')
 
+        const authentikToken = await startAuthentik(context, vaultToken, getEnvironmentVariable('AUTHENTIK_BOOTSTRAP_EMAIL'))
+        process.stdout.write('Authentik is ready at https://authentik.lan/. Administrator credentials are stored in OpenBao at infra/kv/authentik.\n')
+
         if (authentik) {
           await initializeStack(authentikDaguStack, stackState)
-          const token = await getOpenTofuApiToken(getEnvironmentVariable('AUTHENTIK_TOKEN'), 'Authentik')
+          const token = await getOpenTofuApiToken(getEnvironmentVariable('AUTHENTIK_TOKEN') ?? authentikToken, 'Authentik')
           await applyApprovedStackPlan('Authentik Dagu stack', authentikDaguStack, stackState, {
-            AUTHENTIK_URL: AUTHENTIK_URL,
+            AUTHENTIK_URL,
             AUTHENTIK_TOKEN: token,
           })
           process.stdout.write('Dagu is configured in Authentik and attached to the embedded outpost.\n')
