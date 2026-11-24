@@ -8,6 +8,9 @@ import { promisify } from 'node:util'
 import baseStack from '../stacks/base/stack.json' with { type: 'json' }
 import pkiStack from '../stacks/pki/stack.json' with { type: 'json' }
 
+export { bootstrapRootCa } from './bootstrapRootCa'
+export { recoveryRootPath } from './rootCaFiles'
+
 export const openBaoBaseStack: OpenTofuStack = baseStack
 export const openBaoPkiStack: OpenTofuStack = pkiStack
 

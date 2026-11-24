@@ -38,8 +38,6 @@ services:
       MODE: server
       BASE_URL: https://windmill.lan
     depends_on:
-      pki-init:
-        condition: service_completed_successfully
       windmill-db:
         condition: service_healthy
     expose:
@@ -71,8 +69,6 @@ services:
       FAVOR_UNSHARE_PID: "false"
       ENABLE_UNSHARE_PID: "false"
     depends_on:
-      pki-init:
-        condition: service_completed_successfully
       windmill-db:
         condition: service_healthy
     mem_limit: 2g

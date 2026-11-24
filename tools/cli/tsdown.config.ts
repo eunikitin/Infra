@@ -14,6 +14,7 @@ export default defineConfig({
       '@infra/operation-runner',
       '@infra/service-openbao',
       '@infra/service-opentofu-state',
+      'proper-lockfile',
     ],
   },
   dts: false,

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { parseEnv } from 'node:util'
 import { confirm, isCancel, password } from '@clack/prompts'
-import { assertOpenBaoNamespaceAbsent, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames } from '@infra/env-openbao'
+import { assertOpenBaoNamespaceAbsent, bootstrapRootCa, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames, recoveryRootPath } from '@infra/env-openbao'
 import { applyStack, checkStackEncryption, initializeStack, planStack } from '@infra/opentofu'
 import { getVaultSealStatus, initializeVault as openBaoInitializeVault, prepareRaftDataDir, unsealVault } from '@infra/service-openbao'
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
@@ -125,6 +125,45 @@ async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: stri
     TF_VAR_nginx_dns_names: JSON.stringify(dnsNames),
   })
   process.stdout.write('OpenBao PKI mount, nginx role and signing policy are configured.\n')
+  const root = await bootstrapRootCa({ rootDir: state.rootDir, vaultToken }, {
+    async requestPassphrase(purpose) {
+      if (purpose === 'import') {
+        return promptSecret({
+          message: `Passphrase for ${recoveryRootPath}`,
+          validate: value => value ? undefined : 'Enter the recovery passphrase.',
+        })
+      }
+      const passphrase = await promptSecret({
+        message: 'Choose a passphrase for the new root CA recovery file',
+        validate: value => !value || /[\0\r\n]/.test(value) || Buffer.byteLength(value) > 1023
+          ? 'Enter a nonempty, single-line passphrase of at most 1023 UTF-8 bytes.'
+          : undefined,
+      })
+      await promptSecret({
+        message: 'Confirm the root CA recovery passphrase',
+        validate: value => value === passphrase
+          ? undefined
+          : 'Passphrases do not match.',
+      })
+      return passphrase
+    },
+    async confirmReplacement(openBaoFingerprint, diskFingerprint) {
+      process.stderr.write(`OpenBao SHA-256: ${openBaoFingerprint}\nDisk SHA-256:    ${diskFingerprint}\n`)
+      const replace = await confirm({
+        message: 'Import the root from disk and make it active in OpenBao? [Y/n]',
+        initialValue: true,
+        output: process.stderr,
+      })
+      if (isCancel(replace)) {
+        throw bootstrapCancelled
+      }
+      return replace
+    },
+  })
+  process.stdout.write(`Active root CA SHA-256: ${root.fingerprint}\nPublic certificates: data/pki/trust/root_ca.crt (PEM), data/pki/trust/root_ca.cer (DER).\n`)
+  if (root.recoveryFileMatches) {
+    process.stdout.write(`Back up ${recoveryRootPath} and its passphrase securely. Verify the backup, then delete the local recovery file.\n`)
+  }
 }
 
 export function registerBootstrapCommand(program: Command): void {

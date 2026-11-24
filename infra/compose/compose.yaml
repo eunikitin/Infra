@@ -2,7 +2,6 @@ name: infra
 
 # Each fragment resolves its paths relative to its own directory.
 include:
-  - ./services/pki.yaml
   - ./services/nginx.yaml
   - ./services/dagu.yaml
   - ./services/litellm.yaml
@@ -17,7 +16,7 @@ services:
     extends:
       file: ./includes/logging.yaml
       service: logging
-    image: postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+    image: &postgres-image postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
     restart: unless-stopped
     profiles: [opentofu-state]
     environment:
@@ -39,9 +38,33 @@ services:
       retries: 12
       start_period: 20s
 
+  nginx-tls-check:
+    extends:
+      file: ./includes/cert.yaml
+      service: cert-mount
+    image: *postgres-image
+    network_mode: none
+    read_only: true
+    entrypoint: [openssl, verify]
+    command:
+      - -purpose
+      - sslserver
+      - -verify_hostname
+      - infra.lan
+      - -trusted
+      - /run/infra-pki/trust/root_ca.crt
+      - -untrusted
+      - /tls/current/fullchain.pem
+      - /tls/current/fullchain.pem
+    volumes:
+      - type: bind
+        source: ../../data/pki/tls
+        target: /tls
+        read_only: true
+        bind:
+          create_host_path: false
+
 networks:
-  pki:
-    internal: true
   dagu-backend:
     internal: true
   authentik-backend:

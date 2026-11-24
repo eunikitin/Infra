@@ -22,11 +22,13 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@infra/opentofu": "workspace:*"
+    "@infra/opentofu": "workspace:*",
+    "proper-lockfile": "^4.1.2"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@types/node": "^26.6.6",
+    "@types/proper-lockfile": "^4.1.4",
     "eslint": "^10.15.0",
     "eslint-plugin-slop": "^0.1.3",
     "eslint-plugin-sonarjs": "^4.2.2",

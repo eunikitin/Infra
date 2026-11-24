@@ -38,8 +38,6 @@ services:
       STORE_MODEL_IN_DB: "True"
       PROXY_BASE_URL: https://litellm.lan
     depends_on:
-      pki-init:
-        condition: service_completed_successfully
       litellm-db:
         condition: service_healthy
     expose:

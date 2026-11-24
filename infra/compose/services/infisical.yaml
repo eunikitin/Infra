@@ -69,8 +69,6 @@ services:
     networks: [infisical-backend, infisical-web]
     expose: ["8080"]
     depends_on:
-      pki-init:
-        condition: service_completed_successfully
       infisical-db:
         condition: service_healthy
       infisical-redis:

@@ -6,17 +6,19 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
-function Invoke-Docker {
-    & docker @args
-    if ($LASTEXITCODE -ne 0) { throw "Docker command failed (exit $LASTEXITCODE)." }
+function Invoke-Compose {
+    & docker compose -f infra/compose/compose.yaml @args
+    if ($LASTEXITCODE -ne 0) { throw "Docker Compose command failed (exit $LASTEXITCODE)." }
 }
 
 Push-Location $repositoryRoot
 try {
-    Invoke-Docker info --format '{{.ServerVersion}}'
+    $rootCertificate = 'data/pki/trust/root_ca.crt'
+    if (-not (Test-Path -LiteralPath $rootCertificate -PathType Leaf)) {
+        throw 'Run infra bootstrap to publish the OpenBao root certificate, then provision the nginx TLS certificate and key.'
+    }
     foreach ($relative in @(
-        'data/pki/authority', 'data/pki/offline', 'data/pki/issuer',
-        'data/pki/trust', 'data/pki/tls', 'data/nginx', 'data/dagu', 'data/security',
+        'data/pki/tls', 'data/nginx', 'data/dagu', 'data/security',
         'data/infisical/postgres', 'data/infisical/redis',
         'data/openbao/raft',
         'data/vault/raft',
@@ -44,19 +46,19 @@ try {
         [IO.File]::WriteAllText($windmillEnvironment, ($lines -join "`n") + "`n", $utf8)
     }
 
-    Invoke-Docker compose config --quiet
-    Invoke-Docker compose build pki-init
-    # Reconcile the name allowlist even when the services already exist.
-    Invoke-Docker compose run --rm --no-deps pki-init
-    Invoke-Docker compose up -d --force-recreate --no-deps pki-ca
-    Invoke-Docker compose up -d --wait --wait-timeout 180 pki-ca
-    Invoke-Docker compose run --rm --no-deps pki-issue
-    Invoke-Docker compose up -d --wait --wait-timeout 300
+    Invoke-Compose config --quiet
+    $activeRoot = (Invoke-Compose exec -T openbao bao read -address=http://127.0.0.1:8200 -namespace=infra -field=certificate pki/cert/ca) -join ''
+    if ($activeRoot -cne ((Get-Content -LiteralPath $rootCertificate) -join '')) {
+        throw 'The published root differs from the active OpenBao CA. Run infra bootstrap pki before starting HTTPS.'
+    }
+    Invoke-Compose up -d --wait --wait-timeout 300
     # Persisted instance settings take precedence over Windmill's BASE_URL env.
     Get-Content -LiteralPath (Join-Path $PSScriptRoot 'services/windmill/migrations/https.sql') -Raw -Encoding UTF8 |
-        & docker compose exec -T windmill-db psql -U postgres -d windmill -v ON_ERROR_STOP=1
+        & docker compose -f infra/compose/compose.yaml exec -T windmill-db psql -U postgres -d windmill -v ON_ERROR_STOP=1
     if ($LASTEXITCODE -ne 0) { throw 'Windmill public URL migration failed.' }
-    Invoke-Docker compose exec -T nginx nginx -t
+    Invoke-Compose exec -T nginx nginx -t
+    & curl.exe --fail --silent --show-error --noproxy '*' --ssl-revoke-best-effort --cacert $rootCertificate --resolve infra.lan:443:127.0.0.1 https://infra.lan/healthz
+    if ($LASTEXITCODE -ne 0) { throw 'nginx did not serve HTTPS with the active OpenBao CA.' }
 
     Write-Output ''
     Write-Output 'HTTPS is ready. Install data/pki/trust/root_ca.crt into Trusted Root Certification Authorities (Current User) in Windows.'

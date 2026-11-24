@@ -47,8 +47,6 @@ services:
     networks: [authentik-backend, authentik-web]
     expose: ["9000"]
     depends_on:
-      pki-init:
-        condition: service_completed_successfully
       authentik-db:
         condition: service_healthy
     volumes:
@@ -121,8 +119,6 @@ services:
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
     networks: [authentik-backend, authentik-web]
     depends_on:
-      pki-init:
-        condition: service_completed_successfully
       authentik-db:
         condition: service_healthy
     volumes:
