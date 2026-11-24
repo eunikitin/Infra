@@ -7,6 +7,8 @@ export default defineConfig({
   deps: {
     alwaysBundle: [
       '@infra/core',
+      '@infra/env-openbao',
+      '@infra/opentofu',
       '@infra/operation-bootstrap',
       '@infra/operation-reset',
       '@infra/operation-runner',

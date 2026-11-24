@@ -1,12 +1,18 @@
+import type { OpenTofuStack, OpenTofuStateOptions } from '@infra/opentofu'
 import type { Command } from 'commander'
 import { Buffer } from 'node:buffer'
-import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import process from 'node:process'
-import { isCancel, password } from '@clack/prompts'
+import { parseEnv } from 'node:util'
+import { confirm, isCancel, password } from '@clack/prompts'
+import { assertOpenBaoNamespaceAbsent, openBaoBaseStack } from '@infra/env-openbao'
+import { applyStack, checkStackEncryption, initializeStack, planStack } from '@infra/opentofu'
 import { getVaultSealStatus, initializeVault as openBaoInitializeVault, prepareRaftDataDir, unsealVault } from '@infra/service-openbao'
-import { checkEncryption, checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
+import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
 import { Option } from 'commander'
-import { startComposeService } from './services/startComposeService'
+import authentikDaguStack from '../../../environment/authentik/stacks/dagu/stack.json' with { type: 'json' }
+import { startComposeService } from './startComposeService'
 
 const bootstrapCancelled = new Error('Bootstrap cancelled.')
 
@@ -18,12 +24,65 @@ async function promptSecret(options: Parameters<typeof password>[0]): Promise<st
   return value
 }
 
+async function readLiteLlmMasterKey(rootDir: string): Promise<string> {
+  const envPath = 'infra/services/litellm/.env'
+  const contents = await readFile(join(rootDir, envPath), 'utf8').catch(() => {
+    throw new Error(`Could not read the existing LiteLLM configuration in ${envPath}.`)
+  })
+  const key = parseEnv(contents).LITELLM_MASTER_KEY
+  if (!key?.trim() || /[\0\r\n]/.test(key)) {
+    throw new Error(`Set a nonempty, single-line LITELLM_MASTER_KEY in ${envPath}.`)
+  }
+  return key
+}
+
+async function applyApprovedStackPlan(
+  name: string,
+  stack: OpenTofuStack,
+  state: OpenTofuStateOptions,
+  providerEnv: Record<string, string>,
+  variables: Record<string, string> = {},
+): Promise<boolean> {
+  const planPath = await planStack(stack, state, {
+    ...providerEnv,
+    ...variables,
+  })
+  if (planPath === undefined) {
+    return false
+  }
+
+  const approved = await confirm({
+    message: `Apply the saved ${name} plan?`,
+    initialValue: false,
+    output: process.stderr,
+  })
+  if (approved !== true) {
+    throw bootstrapCancelled
+  }
+
+  await applyStack(stack, state, providerEnv, planPath)
+  if (await checkStackEncryption(stack, state) !== 'verified') {
+    throw new Error(`The ${name} plan was applied, but its encrypted state could not be verified.`)
+  }
+  return true
+}
+
+async function getApiToken(environmentToken: string | undefined, service: string): Promise<string> {
+  return environmentToken?.trim() || (await promptSecret({
+    message: `${service} API token for OpenTofu`,
+    validate: value => value?.trim() && !/\s/.test(value.trim())
+      ? undefined
+      : `Enter a valid ${service} API token.`,
+  })).trim()
+}
+
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
     .description('Bootstrap the OpenTofu state database and OpenBao')
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
-    .action(async ({ root }: { root?: string }) => {
+    .option('--authentik', 'Also configure Dagu in Authentik')
+    .action(async ({ root, authentik }: { root?: string, authentik?: boolean }) => {
       if (!process.stdin.isTTY || !process.stderr.isTTY) {
         throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
       }
@@ -32,8 +91,8 @@ export function registerBootstrapCommand(program: Command): void {
         // OpenTofu
         const postgresPassword = await promptSecret({
           message: 'OpenTofu database password',
-          validate: value => !value
-            ? 'Enter the OpenTofu database password.'
+          validate: value => !value || /[\0\r\n]/.test(value)
+            ? 'Enter a nonempty, single-line PostgreSQL password.'
             : undefined,
         })
         const stateEncryptionPassphrase = await promptSecret({
@@ -45,10 +104,6 @@ export function registerBootstrapCommand(program: Command): void {
 
         const rootDir = resolve(root ?? '.')
         const context = { rootDir }
-
-        if (!postgresPassword || /[\0\r\n]/.test(postgresPassword)) {
-          throw new Error('Enter a nonempty, single-line PostgreSQL password.')
-        }
 
         await prepareOpenTofuState(context)
         await startComposeService(context, 'opentofu-state-postgres', {
@@ -68,11 +123,11 @@ export function registerBootstrapCommand(program: Command): void {
           throw new Error('OpenBao initialization could not be confirmed.')
         }
 
-        if (seal.sealed) {
-          if (openBao === 'initialized') {
-            process.stderr.write('OpenBao initialized. Keys saved to secrets/openbao/keys.txt under the Infra root.\n')
-          }
+        if (openBao === 'initialized') {
+          process.stderr.write('OpenBao initialized. Keys saved to secrets/openbao/keys.txt under the Infra root.\n')
+        }
 
+        if (seal.sealed) {
           const count = seal.threshold - seal.progress
           const keys: string[] = []
           for (let number = 1; number <= count; number++) {
@@ -93,7 +148,20 @@ export function registerBootstrapCommand(program: Command): void {
           await unsealVault(rootDir, keys)
         }
 
-        const stateEncryption = await checkEncryption(context, postgresPassword, stateEncryptionPassphrase)
+        const stackState = { rootDir, postgresPassword, stateEncryptionPassphrase }
+        await initializeStack(openBaoBaseStack, stackState)
+        const existingStateEncryption = await checkStackEncryption(openBaoBaseStack, stackState)
+
+        const litellmMasterKey = await readLiteLlmMasterKey(rootDir)
+        const vaultToken = await getApiToken(process.env.VAULT_TOKEN, 'OpenBao')
+        if (existingStateEncryption === 'empty') {
+          await assertOpenBaoNamespaceAbsent(rootDir, vaultToken)
+        }
+        const openBaoApplied = await applyApprovedStackPlan('OpenBao base stack', openBaoBaseStack, stackState, {
+          VAULT_ADDR: 'http://openbao:8200',
+          VAULT_TOKEN: vaultToken,
+        }, { TF_VAR_litellm_master_key: litellmMasterKey })
+        const stateEncryption = openBaoApplied ? 'verified' : existingStateEncryption
 
         process.stdout.write('OpenTofu database is ready.\n')
         process.stdout.write(stateEncryption === 'verified'
@@ -102,6 +170,17 @@ export function registerBootstrapCommand(program: Command): void {
         process.stdout.write(openBao === 'initialized'
           ? 'OpenBao initialized and unsealed.\n'
           : 'Previously initialized OpenBao is unsealed.\n')
+
+        if (authentik) {
+          await initializeStack(authentikDaguStack, stackState)
+          await checkStackEncryption(authentikDaguStack, stackState)
+          const token = await getApiToken(process.env.AUTHENTIK_TOKEN, 'Authentik')
+          await applyApprovedStackPlan('Authentik Dagu stack', authentikDaguStack, stackState, {
+            AUTHENTIK_URL: 'http://authentik:9000',
+            AUTHENTIK_TOKEN: token,
+          })
+          process.stdout.write('Dagu is configured in Authentik and attached to the embedded outpost.\n')
+        }
       }
       catch (error) {
         if (error !== bootstrapCancelled) {

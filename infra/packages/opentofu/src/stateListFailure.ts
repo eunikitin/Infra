@@ -17,7 +17,8 @@ export function stateListFailure(stdout: string): 'empty' | 'decryption-failed' 
     if (event?.type !== 'diagnostic' || diagnostic?.severity !== 'error') {
       continue
     }
-    if (diagnostic.summary === 'No state file was found') {
+    if (diagnostic.summary === 'No state file was found'
+      || (diagnostic.summary === 'Error loading the state' && diagnostic.detail?.includes('(42P01)'))) {
       return 'empty'
     }
     if (diagnostic.summary === 'Error refreshing the state'

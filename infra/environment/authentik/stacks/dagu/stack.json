@@ -1,0 +1,5 @@
+{
+  "configDir": "infra/environment/authentik/stacks/dagu",
+  "dataDir": "data/iac/authentik/dagu",
+  "networks": ["authentik-web"]
+}

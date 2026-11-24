@@ -1,5 +1,6 @@
 packages:
   - tools/*
   - infra/packages/*
+  - infra/environment/*
   - infra/services/*/automation
   - infra/automation/*
