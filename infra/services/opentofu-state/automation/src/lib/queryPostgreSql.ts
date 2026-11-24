@@ -1,6 +1,6 @@
 import type { OperationContext } from '@infra/core'
 import { execFile } from 'node:child_process'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
 
@@ -8,6 +8,13 @@ const executeFile = promisify(execFile)
 export const serviceName = 'opentofu-state-postgres'
 
 export async function queryPostgreSql(context: OperationContext, postgresPassword: string, query: string): Promise<boolean> {
+  if (!isAbsolute(context.rootDir)) {
+    throw new Error('opentofu-state health requires an absolute rootDir.')
+  }
+  if (!postgresPassword) {
+    throw new Error('Set OPENTOFU_POSTGRESQL_PASSWORD to run the PostgreSQL health check independently.')
+  }
+
   try {
     const { stdout } = await executeFile('docker', [
       'compose',

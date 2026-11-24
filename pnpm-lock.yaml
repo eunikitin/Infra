@@ -180,6 +180,9 @@ importers:
       '@infra/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@infra/service-openbao':
+        specifier: workspace:*
+        version: link:../../services/openbao/automation
       '@infra/service-opentofu-state':
         specifier: workspace:*
         version: link:../../services/opentofu-state/automation

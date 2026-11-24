@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@infra/core": "workspace:*",
+    "@infra/service-openbao": "workspace:*",
     "@infra/service-opentofu-state": "workspace:*"
   },
   "devDependencies": {

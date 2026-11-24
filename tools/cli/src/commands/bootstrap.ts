@@ -9,7 +9,7 @@ import { Option } from 'commander'
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Start PostgreSQL for OpenTofu state')
+    .description('Bootstrap the OpenTofu state database and OpenBao')
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .action(async ({ root }: { root?: string }) => {
       if (!process.stdin.isTTY || !process.stderr.isTTY) {
@@ -41,10 +41,13 @@ export function registerBootstrapCommand(program: Command): void {
       }
 
       const rootDir = resolve(root ?? '.')
-      const { stateEncryption } = await bootstrap({ rootDir }, postgresPassword, stateEncryptionPassphrase)
+      const { openBao, stateEncryption } = await bootstrap({ rootDir }, postgresPassword, stateEncryptionPassphrase)
       process.stdout.write('OpenTofu database is ready.\n')
       process.stdout.write(stateEncryption === 'verified'
         ? 'OpenTofu state encryption passphrase verified.\n'
         : 'OpenTofu state is empty. The encryption passphrase is still unverified.\n')
+      process.stdout.write(openBao === 'initialized'
+        ? 'OpenBao initialized and sealed. Keys saved to secrets/openbao/keys.txt.\n'
+        : 'OpenBao is already initialized.\n')
     })
 }

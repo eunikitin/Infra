@@ -9,6 +9,7 @@ export default defineConfig({
       '@infra/core',
       '@infra/operation-bootstrap',
       '@infra/operation-runner',
+      '@infra/service-openbao',
       '@infra/service-opentofu-state',
     ],
   },
