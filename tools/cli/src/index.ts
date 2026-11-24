@@ -2,9 +2,9 @@
 
 import process from 'node:process'
 import { log } from '@clack/prompts'
+import { registerBootstrapCommand } from '@infra/operation-bootstrap'
 import { Command } from 'commander'
 import packageJson from '../package.json' with { type: 'json' }
-import { registerBootstrapCommand } from './commands/bootstrap'
 import { registerHealthCommand } from './commands/health'
 import { registerOperationCommand } from './commands/operation'
 

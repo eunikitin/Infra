@@ -177,6 +177,9 @@ importers:
 
   infra/automation/bootstrap:
     dependencies:
+      '@clack/prompts':
+        specifier: ^1.9.0
+        version: 1.9.0
       '@infra/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -186,6 +189,9 @@ importers:
       '@infra/service-opentofu-state':
         specifier: workspace:*
         version: link:../../services/opentofu-state/automation
+      commander:
+        specifier: ^15.1.0
+        version: 15.1.0
     devDependencies:
       '@antfu/eslint-config':
         specifier: ^10.0.0

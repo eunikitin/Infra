@@ -22,9 +22,11 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@clack/prompts": "^1.9.0",
     "@infra/core": "workspace:*",
     "@infra/service-openbao": "workspace:*",
-    "@infra/service-opentofu-state": "workspace:*"
+    "@infra/service-opentofu-state": "workspace:*",
+    "commander": "^15.1.0"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

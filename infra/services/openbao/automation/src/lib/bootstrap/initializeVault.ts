@@ -4,38 +4,13 @@ import { once } from 'node:events'
 import { lstat, mkdir, open, readFile, unlink } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import process from 'node:process'
-import { json } from 'node:stream/consumers'
+import { baoExecArgs } from './baoExecArgs'
+import { getVaultSealStatus } from './unsealVault'
 
 export type VaultInitializationStatus = 'initialized' | 'already-initialized'
 
 const keysDirectory = 'secrets/openbao'
 const keysFile = `${keysDirectory}/keys.txt`
-
-async function isInitialized(dockerArgs: string[], rootDir: string): Promise<boolean> {
-  const child = spawn('docker', [...dockerArgs, '-status', '-format=json'], {
-    cwd: rootDir,
-    stdio: ['ignore', 'pipe', 'ignore'],
-    windowsHide: true,
-  })
-
-  try {
-    const [[code], status] = await Promise.all([
-      once(child, 'close'),
-      json(child.stdout),
-    ])
-    const initialized = code === 0
-    // OpenBao also uses exit code 2 for some connection errors.
-    if ((initialized || code === 2) && typeof status === 'object' && status !== null
-      && 'initialized' in status && status.initialized === initialized) {
-      return initialized
-    }
-  }
-  catch {
-    // Require a valid status response before calling init.
-  }
-
-  throw new Error('Could not check OpenBao initialization status. Ensure the openbao Compose service is running.')
-}
 
 async function verifyKeysFile(path: string, allowMissing = false): Promise<void> {
   const contents = await readFile(path, 'utf8').catch((error: unknown) => {
@@ -65,24 +40,14 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
   }
 
   const dockerArgs = [
-    'compose',
-    '-f',
-    join(rootDir, 'infra/compose/compose.yaml'),
-    'exec',
-    '--no-tty',
-    '--interactive=false',
-    '--env',
-    'BAO_ADDR=http://127.0.0.1:8200',
-    '--env',
-    'BAO_MAX_RETRIES=0',
-    'openbao',
-    'bao',
+    ...baoExecArgs(rootDir),
     'operator',
     'init',
   ]
 
   const keysPath = join(rootDir, keysFile)
-  if (await isInitialized(dockerArgs, rootDir)) {
+  const status = await getVaultSealStatus(rootDir)
+  if (status.initialized) {
     await verifyKeysFile(keysPath, true).catch(() => {
       throw new Error(`OpenBao is already initialized, but ${keysFile} could not be verified. Check for an ongoing bootstrap or recover the initialization keys.`)
     })
@@ -135,7 +100,7 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
     await file.close()
   }
 
-  if (reservation?.size === 0 && (!initAttempted || await isInitialized(dockerArgs, rootDir).then(initialized => !initialized, () => false))) {
+  if (reservation?.size === 0 && (!initAttempted || await getVaultSealStatus(rootDir).then(status => !status.initialized, () => false))) {
     // Keep any file that replaced the original reservation during the attempt.
     const current = await lstat(keysPath).catch(() => undefined)
     if (current?.isFile() && current.size === 0 && current.dev === reservation.dev && current.ino === reservation.ino) {
