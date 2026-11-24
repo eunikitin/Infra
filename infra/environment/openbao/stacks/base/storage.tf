@@ -1,3 +1,11 @@
+resource "vault_namespace" "infra" {
+  path = "infra"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "vault_mount" "infra_kv" {
   namespace   = vault_namespace.infra.path
   path        = "kv"

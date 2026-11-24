@@ -1,0 +1,5 @@
+{
+  "configDir": "infra/environment/openbao/stacks/pki",
+  "dataDir": "data/iac/openbao/pki",
+  "networks": ["openbao-web"]
+}

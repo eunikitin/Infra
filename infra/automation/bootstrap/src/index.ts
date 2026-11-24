@@ -6,15 +6,16 @@ import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { parseEnv } from 'node:util'
 import { confirm, isCancel, password } from '@clack/prompts'
-import { assertOpenBaoNamespaceAbsent, openBaoBaseStack } from '@infra/env-openbao'
+import { assertOpenBaoNamespaceAbsent, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames } from '@infra/env-openbao'
 import { applyStack, checkStackEncryption, initializeStack, planStack } from '@infra/opentofu'
 import { getVaultSealStatus, initializeVault as openBaoInitializeVault, prepareRaftDataDir, unsealVault } from '@infra/service-openbao'
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
-import { Option } from 'commander'
+import { Argument, Option } from 'commander'
 import authentikDaguStack from '../../../environment/authentik/stacks/dagu/stack.json' with { type: 'json' }
 import { startComposeService } from './startComposeService'
 
 const bootstrapCancelled = new Error('Bootstrap cancelled.')
+const openBaoAddress = 'http://openbao:8200'
 
 async function promptSecret(options: Parameters<typeof password>[0]): Promise<string> {
   const value = await password({ ...options, output: process.stderr })
@@ -76,13 +77,67 @@ async function getApiToken(environmentToken: string | undefined, service: string
   })).trim()
 }
 
+async function startOpenBao(rootDir: string): ReturnType<typeof openBaoInitializeVault> {
+  await prepareRaftDataDir(rootDir)
+  await startComposeService({ rootDir }, 'openbao')
+  const openBao = await openBaoInitializeVault(rootDir)
+  const seal = await getVaultSealStatus(rootDir)
+
+  if (!seal.initialized) {
+    throw new Error('OpenBao initialization could not be confirmed.')
+  }
+
+  if (openBao === 'initialized') {
+    process.stderr.write('OpenBao initialized. Keys saved to secrets/openbao/keys.txt under the Infra root.\n')
+  }
+
+  if (seal.sealed) {
+    const count = seal.threshold - seal.progress
+    const keys: string[] = []
+    for (let number = 1; number <= count; number++) {
+      const key = await promptSecret({
+        message: `OpenBao unseal key ${number} of ${count}`,
+        validate: (value) => {
+          const share = value?.trim()
+          if (!share || /\s/.test(share) || share.includes('\0')) {
+            return 'Enter one OpenBao unseal key.'
+          }
+          if (keys.includes(share)) {
+            return 'Enter a different OpenBao unseal key.'
+          }
+        },
+      })
+      keys.push(key.trim())
+    }
+    await unsealVault(rootDir, keys)
+  }
+  return openBao
+}
+
+async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: string): Promise<void> {
+  const dnsNames = await readNginxDnsNames(state.rootDir)
+  await initializeStack(openBaoPkiStack, state)
+  await checkStackEncryption(openBaoPkiStack, state)
+  await applyApprovedStackPlan('OpenBao PKI stack', openBaoPkiStack, state, {
+    VAULT_ADDR: openBaoAddress,
+    VAULT_TOKEN: vaultToken,
+  }, {
+    TF_VAR_nginx_dns_names: JSON.stringify(dnsNames),
+  })
+  process.stdout.write('OpenBao PKI mount, nginx role and signing policy are configured.\n')
+}
+
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
     .description('Bootstrap the OpenTofu state database and OpenBao')
+    .addArgument(new Argument('[stack]', 'Configure only this stack on an existing installation').choices(['pki']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .option('--authentik', 'Also configure Dagu in Authentik')
-    .action(async ({ root, authentik }: { root?: string, authentik?: boolean }) => {
+    .action(async (stack: 'pki' | undefined, { root, authentik }: { root?: string, authentik?: boolean }) => {
+      if (stack && authentik) {
+        throw new Error('Use --authentik with the full bootstrap or specify pki alone.')
+      }
       if (!process.stdin.isTTY || !process.stderr.isTTY) {
         throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
       }
@@ -104,6 +159,11 @@ export function registerBootstrapCommand(program: Command): void {
 
         const rootDir = resolve(root ?? '.')
         const context = { rootDir }
+        const stackState = { rootDir, postgresPassword, stateEncryptionPassphrase }
+        if (stack === 'pki') {
+          await configureOpenBaoPki(stackState, await getApiToken(process.env.VAULT_TOKEN, 'OpenBao'))
+          return
+        }
 
         await prepareOpenTofuState(context)
         await startComposeService(context, 'opentofu-state-postgres', {
@@ -114,41 +174,8 @@ export function registerBootstrapCommand(program: Command): void {
         }
 
         // OpenBao
-        await prepareRaftDataDir(rootDir)
-        await startComposeService(context, 'openbao')
-        const openBao = await openBaoInitializeVault(rootDir)
-        const seal = await getVaultSealStatus(rootDir)
+        const openBao = await startOpenBao(rootDir)
 
-        if (!seal.initialized) {
-          throw new Error('OpenBao initialization could not be confirmed.')
-        }
-
-        if (openBao === 'initialized') {
-          process.stderr.write('OpenBao initialized. Keys saved to secrets/openbao/keys.txt under the Infra root.\n')
-        }
-
-        if (seal.sealed) {
-          const count = seal.threshold - seal.progress
-          const keys: string[] = []
-          for (let number = 1; number <= count; number++) {
-            const key = await promptSecret({
-              message: `OpenBao unseal key ${number} of ${count}`,
-              validate: (value) => {
-                const share = value?.trim()
-                if (!share || /\s/.test(share) || share.includes('\0')) {
-                  return 'Enter one OpenBao unseal key.'
-                }
-                if (keys.includes(share)) {
-                  return 'Enter a different OpenBao unseal key.'
-                }
-              },
-            })
-            keys.push(key.trim())
-          }
-          await unsealVault(rootDir, keys)
-        }
-
-        const stackState = { rootDir, postgresPassword, stateEncryptionPassphrase }
         await initializeStack(openBaoBaseStack, stackState)
         const existingStateEncryption = await checkStackEncryption(openBaoBaseStack, stackState)
 
@@ -158,7 +185,7 @@ export function registerBootstrapCommand(program: Command): void {
           await assertOpenBaoNamespaceAbsent(rootDir, vaultToken)
         }
         const openBaoApplied = await applyApprovedStackPlan('OpenBao base stack', openBaoBaseStack, stackState, {
-          VAULT_ADDR: 'http://openbao:8200',
+          VAULT_ADDR: openBaoAddress,
           VAULT_TOKEN: vaultToken,
         }, { TF_VAR_litellm_master_key: litellmMasterKey })
         const stateEncryption = openBaoApplied ? 'verified' : existingStateEncryption
@@ -170,6 +197,8 @@ export function registerBootstrapCommand(program: Command): void {
         process.stdout.write(openBao === 'initialized'
           ? 'OpenBao initialized and unsealed.\n'
           : 'Previously initialized OpenBao is unsealed.\n')
+
+        await configureOpenBaoPki(stackState, vaultToken)
 
         if (authentik) {
           await initializeStack(authentikDaguStack, stackState)

@@ -1,13 +1,4 @@
 terraform {
-  required_version = "= 1.13.9"
-
-  required_providers {
-    authentik = {
-      source  = "goauthentik/authentik"
-      version = "= 2026.8.2"
-    }
-  }
-
   backend "pg" {
     schema_name = "authentik_dagu"
   }
@@ -31,4 +22,12 @@ terraform {
       enforced = true
     }
   }
+}
+
+variable "OPENTOFU_STATE_ENCRYPTION_PASSPHRASE" {
+  description = "Passphrase for encrypting OpenTofu state and saved plans."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  nullable    = false
 }

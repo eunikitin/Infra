@@ -1,13 +1,4 @@
 terraform {
-  required_version = "= 1.13.9"
-
-  required_providers {
-    vault = {
-      source  = "hashicorp/vault"
-      version = "= 5.13.0"
-    }
-  }
-
   backend "pg" {
     schema_name = "openbao_base"
   }
@@ -31,4 +22,12 @@ terraform {
       enforced = true
     }
   }
+}
+
+variable "OPENTOFU_STATE_ENCRYPTION_PASSPHRASE" {
+  description = "Passphrase for encrypting OpenTofu state and saved plans."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  nullable    = false
 }

@@ -1,16 +1,34 @@
 import type { OpenTofuStack } from '@infra/opentofu'
 import { execFile } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+import { isIP } from 'node:net'
 import { isAbsolute, join } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
+import baseStack from '../stacks/base/stack.json' with { type: 'json' }
+import pkiStack from '../stacks/pki/stack.json' with { type: 'json' }
 
-export const openBaoBaseStack: OpenTofuStack = {
-  configDir: 'infra/environment/openbao/stacks/base',
-  dataDir: 'data/iac/openbao/base-encrypted',
-  networks: ['openbao-web'],
-}
+export const openBaoBaseStack: OpenTofuStack = baseStack
+export const openBaoPkiStack: OpenTofuStack = pkiStack
 
 const executeFile = promisify(execFile)
+
+export async function readNginxDnsNames(rootDir: string): Promise<string[]> {
+  const contents = await readFile(join(rootDir, 'infra/hosts.example'), 'utf8')
+  const dnsNames: string[] = []
+  for (const [index, rawLine] of contents.split(/\r?\n/).entries()) {
+    const line = rawLine.split('#', 1)[0].trim()
+    if (!line) {
+      continue
+    }
+    const [address, ...aliases] = line.split(/\s+/)
+    if (!isIP(address) || !aliases.length) {
+      throw new Error(`Expected an IP address and service names at infra/hosts.example:${index + 1}.`)
+    }
+    dnsNames.push(...aliases)
+  }
+  return dnsNames
+}
 
 export async function assertOpenBaoNamespaceAbsent(rootDir: string, vaultToken: string): Promise<void> {
   if (!isAbsolute(rootDir)) {

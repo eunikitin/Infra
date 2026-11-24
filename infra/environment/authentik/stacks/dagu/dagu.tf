@@ -11,6 +11,10 @@ data "authentik_group" "admins" {
   include_users = false
 }
 
+data "authentik_outpost" "embedded" {
+  name = "authentik Embedded Outpost"
+}
+
 resource "authentik_provider_proxy" "dagu" {
   name               = "Dagu"
   external_host      = "https://dagu.lan"
@@ -38,6 +42,17 @@ resource "authentik_policy_binding" "dagu_access" {
   target = authentik_application.dagu.uuid
   group  = data.authentik_group.admins.id
   order  = 0
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "authentik_outpost_provider_attachment" "dagu" {
+  outpost           = data.authentik_outpost.embedded.id
+  protocol_provider = authentik_provider_proxy.dagu.id
+
+  depends_on = [authentik_policy_binding.dagu_access]
 
   lifecycle {
     prevent_destroy = true

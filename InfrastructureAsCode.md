@@ -4,13 +4,13 @@
 
 Это Environment as Code: в Git описываем настройки сервисов, приложения SSO, группы, политики, проекты, интеграции, рабочие процессы и конфигурацию агентов. Форматы сохраняют свой смысл: OpenTofu описывает ресурсы и строит план, Dagu YAML задаёт последовательность действий, нативный конфиг определяет поведение сервера. Совместное хранение не делает их взаимозаменяемыми. Имя этого файла сохраняем как `InfrastructureAsCode.md`.
 
-Возможности сверены с документацией продуктов 22 ноября 2026 года. Матрица описывает направление внедрения и список кандидатов. Первый [OpenTofu stack OpenBao](./infra/environment/openbao/stacks/base/README.md) применён через Docker runtime: OpenTofu `1.13.9` и `hashicorp/vault` `5.13.0` создали namespace `infra`, KV v2 mount `kv` внутри него и секрет `litellm/master-key` в OpenBao `2.7.3`. Чтение namespace и параметров mount через API проверено; значение секрета совпало с исходным ключом LiteLLM при отдельной API-проверке. Повторный plan с refresh всех трёх ресурсов завершился без изменений. Для остальных компонентов исполняемые конфигурации пока не реализованы. Наличие Terraform-провайдера не доказывает его работу с выбранной версией OpenTofu, API и редакцией сервиса. Перед внедрением проверяем установку из реестра, лицензии, нужные ресурсы и import. Провайдеры имеют собственные версии и состав ресурсов: [модель провайдеров OpenTofu](https://opentofu.org/docs/language/providers/).
+Возможности сверены с документацией продуктов 22 ноября 2026 года. Матрица описывает направление внедрения и список кандидатов. Первый [OpenTofu stack OpenBao](./infra/environment/openbao/stacks/base/) применён через Docker runtime: OpenTofu `1.13.9` и `hashicorp/vault` `5.13.0` создали namespace `infra`, KV v2 mount `kv` внутри него и секрет `litellm/master-key` в OpenBao `2.7.3`. Чтение namespace и параметров mount через API проверено; значение секрета совпало с исходным ключом LiteLLM при отдельной API-проверке. Повторный plan с refresh всех трёх ресурсов завершился без изменений. Для Authentik реализован отдельный стек доступа к Dagu. Наличие Terraform-провайдера не доказывает его работу с выбранной версией OpenTofu, API и редакцией сервиса. Перед внедрением проверяем установку из реестра, лицензии, нужные ресурсы и import. Провайдеры имеют собственные версии и состав ресурсов: [модель провайдеров OpenTofu](https://opentofu.org/docs/language/providers/).
 
 Целевая архитектура автоматизации и принятые упрощения записаны отдельно в [InfrastructureAutomation.md](./product/InfrastructureAutomation.md). Прежний state OpenBao хранится в исходной базе. Для чистого запуска предусмотрен отдельный PostgreSQL, в который OpenTofu записывает зашифрованный state. Машинная аутентификация и Dagu workflow остаются следующими этапами.
 
-Согласованный план [секрета LiteLLM](./infra/environment/openbao/stacks/base/secrets.tf) применён: существующий `LITELLM_MASTER_KEY` скопирован в `infra/kv/litellm/master-key`, поле `value`, ресурс `vault_kv_secret_v2.litellm_master_key`. [Исполнитель OpenTofu](./infra/automation/executors/opentofu/openbao.ps1) читает ключ из существующего [окружения LiteLLM](./infra/services/litellm/.env) и передаёт его как sensitive-переменную без значения в конфигурации. Результат: `1 added, 0 changed, 0 destroyed`, ID `kv/data/litellm/master-key`; namespace и mount не менялись. Исходный `.env` не изменён и остаётся источником ключа, LiteLLM на OpenBao не переключён; ротации ключа, перезапуска сервиса и новых прав не было.
+Согласованный план [секрета LiteLLM](./infra/environment/openbao/stacks/base/litellm.tf) применён: существующий `LITELLM_MASTER_KEY` скопирован в `infra/kv/litellm/master-key`, поле `value`, ресурс `vault_kv_secret_v2.litellm_master_key`. Сценарий [bootstrap](./infra/automation/bootstrap/src/index.ts) читает ключ из локального `.env` LiteLLM и передаёт его как sensitive-переменную без значения в конфигурации. Результат: `1 added, 0 changed, 0 destroyed`, ID `kv/data/litellm/master-key`; namespace и mount не менялись. Исходный `.env` не изменён и остаётся источником ключа, LiteLLM на OpenBao не переключён; ротации ключа, перезапуска сервиса и новых прав не было.
 
-После применения выполнен отдельный `Verify`: API вернул HTTP 200, значение совпало с исходным ключом, версия KV-записи — `1`; значение не выводилось. Повторный plan с refresh всех трёх ресурсов пуст. API-сравнение остаётся необходимым: в закреплённой версии провайдера read не обновляет `data_json`, поэтому пустого plan недостаточно для проверки содержимого. Порядок запуска и ограничения описаны в [инструкции stack](./infra/environment/openbao/stacks/base/README.md); update/delete, import и обнаружение произвольного изменения содержимого ещё не проверены.
+После применения выполнен отдельный `Verify`: API вернул HTTP 200, значение совпало с исходным ключом, версия KV-записи — `1`; значение не выводилось. Повторный plan с refresh всех трёх ресурсов пуст. API-сравнение остаётся необходимым: в закреплённой версии провайдера read не обновляет `data_json`, поэтому пустого plan недостаточно для проверки содержимого. Update/delete, import и обнаружение произвольного изменения содержимого ещё не проверены. [Процесс запуска](./product/Bootstrap.md)
 
 ## Разделение ответственности
 
@@ -43,7 +43,7 @@
 
 | Компонент | Что можем конфигурировать | Чем | Границы и применение в Infra |
 | --- | --- | --- | --- |
-| Authentik | Applications; OAuth2/OIDC, SAML и proxy providers; группы, пользователи, policies, bindings, flows/stages и outposts в пределах схемы провайдера | OpenTofu + [`goauthentik/authentik`](https://github.com/goauthentik/terraform-provider-authentik); альтернатива — [blueprints YAML](https://docs.goauthentik.io/customize/blueprints/) | Первый полезный кандидат: группы доступа, приложение Dagu, proxy provider и назначение встроенному outpost. Первый администратор и исходный API token подготавливаются отдельно. Проверить соответствие версий сервера и провайдера; одни объекты не вести одновременно blueprint и OpenTofu |
+| Authentik | Applications; OAuth2/OIDC, SAML и proxy providers; группы, пользователи, policies, bindings, flows/stages и outposts в пределах схемы провайдера | OpenTofu + [`goauthentik/authentik`](https://github.com/goauthentik/terraform-provider-authentik); альтернатива — [blueprints YAML](https://docs.goauthentik.io/customize/blueprints/) | Стек Dagu управляет приложением, proxy provider, групповой привязкой и подключением к встроенному outpost. Существующие группу, flows и outpost читает через `data`. Первый администратор и API-токен подготавливаются отдельно |
 | Infisical | Проекты, окружения, папки, Machine Identities и поддерживаемые способы auth, группы/права и интеграции; также secret resources | OpenTofu + [`infisical/infisical`](https://github.com/Infisical/terraform-provider-infisical); выдача секретов приложениям — [CLI/Agent/API](./product/AuthAndSecrets.md) | Первый вход, организация и исходный машинный доступ — отдельно. Некоторые функции зависят от [редакции](https://infisical.com/docs/self-hosting/ee). Сначала описывать структуру и доступы; управление значениями секретов допускает их попадание в state. Удалённые самописные bootstrap/renderer и демоданные не возвращаем |
 | LiteLLM Proxy | Модели, teams, пользователи, virtual keys, бюджеты в поддерживаемых ресурсах и MCP servers | Официальный [`BerriAI/litellm`](https://docs.litellm.ai/docs/proxy/configuration/terraform); стартовые параметры — [config.yaml](./infra/environment/litellm/config.yaml) и env | Provider существует, но проверять его ресурсы и версию относительно закреплённого образа Proxy. Сейчас реальные модели/MCP не подключены; перед внедрением выбрать владельца моделей в БД. Master key, salt и исходные credentials остаются вне Git |
 | HashiCorp Vault | Secret engines/mounts, auth backends, policies, roles, identity и audit devices в пределах провайдера | OpenTofu + [`hashicorp/vault`](https://registry.terraform.io/providers/hashicorp/vault/latest/docs); настройки процесса — [vault.hcl](./infra/environment/vault/vault.hcl) | Init/unseal, unseal/recovery keys и первый административный доступ — отдельно. Функции Enterprise, включая namespaces, требуют соответствующей редакции. Секреты и генерируемые credentials могут попадать в state: [программное управление Vault](https://developer.hashicorp.com/vault/docs/configuration/programmatic-management) |
@@ -86,61 +86,50 @@
 
 ## Организация кода и состояния
 
-Целевая структура описания среды и состояния:
+Стек размещаем в `infra/environment/<компонент>/stacks/<стек>/`. Компонент выбираем по API, которому принадлежит объект. Стек объединяет ресурсы, для которых нужны общий план и отдельный state. Например, доступ к Dagu настраивается в Authentik, а расписания Dagu — в конфигурации самого Dagu.
 
 ```text
 infra/environment/
-  README.md
-  authentik/
-    tofu/                    # один root module
   openbao/
     openbao.hcl
     stacks/
-      <stack>/               # независимый root module
-    policies/
-  vault/
-    vault.hcl
-  step-ca/
-    templates/
-      server.tpl
-  litellm/
-    config.yaml
-    tofu/
-  dagu/
-    config.yaml
-    workflows/
-  windmill/
-    scripts/
-    flows/
-  agents/
-    profiles/
-    prompts/
-  modules/
-    <reusable-module>/
-
-data/iac/
-  <service>/
-    <stack>/
-      terraform.tfstate
-      plans/
-      runtime/
+      base/
+        providers.tf
+        state.tf
+        stack.json
+        .terraform.lock.hcl
+        storage.tf           # namespace infra и KV v2
+        litellm.tf           # запись мастер-ключа и её входная переменная
+      pki/
+        providers.tf
+        state.tf
+        stack.json
+        .terraform.lock.hcl
+        pki.tf               # PKI mount в namespace infra
+        nginx.tf             # роль nginx и политика подписи CSR
+  authentik/
+    stacks/
+      dagu/
+        providers.tf
+        state.tf
+        stack.json
+        .terraform.lock.hcl
+        dagu.tf              # приложение, provider, доступ и связь с outpost
 ```
 
-Правила размещения закреплены в [infra/environment/README.md](./infra/environment/README.md). Конфиги LiteLLM, OpenBao, Vault и шаблон серверного сертификата step-ca уже находятся в этом каталоге и подключаются обоими вариантами Compose только для чтения. Остальное дерево показывает целевую организацию: `.tf`-конфигурации, перенос настроек nginx, Dagu и workflows появляются при внедрении соответствующего компонента. Отдельный каталог `infra/iac/` больше не используем; упаковка сервисов остаётся в [infra/services/](./infra/services/), определения Dagu/Windmill не дублируются в `infra/automation/`.
+В `providers.tf` указываем версии OpenTofu и провайдеров, при необходимости задаём параметры провайдера. В `state.tf` выбираем схему PostgreSQL и настраиваем шифрование state и планов с помощью входной парольной фразы. `stack.json` содержит поля `configDir`, `dataDir` и `networks`. Файл `.terraform.lock.hcl` фиксирует зависимости для `init -lockfile=readonly`. В остальных `.tf` собираем связанные настройки. Перенос блоков между файлами одного стека сохраняет адреса ресурсов, если их типы и имена прежние. [Файлы и модули OpenTofu](https://opentofu.org/docs/language/files/)
 
-Для OpenTofu явно выбираем рабочий каталог — root module. Это может быть `infra/environment/<component>/tofu/` или несколько независимых `infra/environment/<component>/stacks/<stack>/`. Все `.tf` в одном таком каталоге образуют одну конфигурацию; файлы в подпапках автоматически в неё не включаются. Переиспользуемый модуль из `infra/environment/modules/` подключаем явным вызовом `module`: [файлы и модули OpenTofu](https://opentofu.org/docs/language/files/).
+Все три стека используют backend `pg` в базе `opentofu`. Для них выделены схемы `openbao_base`, `openbao_pki` и `authentik_dagu`. Данные PostgreSQL находятся в `data/opentofu-state/pgdata/`. В локальном `dataDir` каждого стека находятся служебный каталог `.terraform` и сохранённые планы. Пароль PostgreSQL и парольную фразу шифрования оператор получает из Bitwarden до запуска OpenBao. Пустой state базового стека при существующем namespace `infra` требует восстановления state или импорта ресурсов перед применением. [Исполнитель OpenTofu](./infra/packages/opentofu/src/index.ts) · [Проверка владения namespace](./infra/environment/openbao/src/index.ts)
 
-Каждый независимый root имеет собственный state и явные границы ресурсов; OpenBao и Vault также разделяются. Названия stacks вроде `base`, `infra` или `fatemystery` допустимы после определения изолированных наборов ресурсов, прав и зависимостей: название каталога само по себе не создаёт изоляцию в сервисе. Один объект API нельзя вести в двух state. Общие модули выделяем при появлении повторяющихся настроек. В Git сохраняем конфигурации, несекретные параметры и `.terraform.lock.hcl`; требования к версиям задаём явно.
+Нативные настройки размещаем рядом со стеками соответствующих компонентов. Для DAG Dagu предусмотрен `infra/environment/dagu/workflows/`, для скриптов и flows Windmill — `infra/environment/windmill/`, для профилей и промптов агентов — `infra/environment/agents/`. Упаковка сервисов находится в `infra/services/`.
 
-Для одиночного локального прототипа достаточно local backend с явно заданным путём в подключённый [data/](./data/), например `data/iac/authentik/base/terraform.tfstate` на стороне репозитория. В контейнере backend должен ссылаться на соответствующий mount. Путь state по умолчанию оставлять рядом с исходниками нельзя. При нескольких исполнителях понадобятся общий backend с проверенной блокировкой и сериализация apply одного state; перенос state оформляется отдельной миграцией. S3-совместимость Garage сама по себе не доказывает пригодность backend и его locking: [local backend](https://opentofu.org/docs/language/settings/backends/local/).
+Команда `infra bootstrap` предлагает отдельный план PKI после базового стека OpenBao. Этот порядок действует и с флагом `--authentik`. Для самостоятельного запуска `infra bootstrap pki` нужны работающая база PostgreSQL, разблокированный OpenBao и действующий namespace `infra`. Мастер-ключ LiteLLM требуется только базовому стеку. [Реализация bootstrap](./infra/automation/bootstrap/src/index.ts)
 
-Для backend `pg` [PostgreSQL](./infra/compose/compose.yaml) создаёт чистую базу `opentofu` в `data/opentofu-state/pgdata/`. Постоянные данные прежнего контейнера лежат в `data/opentofu-state/postgres/`.
+В namespace `infra` стек PKI создаёт mount `pki`, роль `nginx` и политику `nginx-sign`. Клиенту с этой политикой доступна подпись через `pki/sign/nginx`. Он передаёт запрос в формате PEM в поле `csr`. Для `common_name` и `alt_names` берём DNS-имена из `infra/hosts.example`, удаляем дубли и сортируем. В `common_name` указываем первое имя, в `alt_names` — полный список через запятую без пробелов. Роль задаёт срок 30 дней. [Роль и политика nginx](./infra/environment/openbao/stacks/pki/nginx.tf)
 
-Команда `infra bootstrap` скрыто запрашивает парольную фразу шифрования и пароль PostgreSQL из Bitwarden. После запуска базы операция `health` проверяет пароль PostgreSQL по TCP и подтверждает парольную фразу чтением существующего state. Для пустой базы `health` сообщает, что фраза ещё не подтверждена. При отдельном вызове `infra health` значения передаются через `OPENTOFU_POSTGRESQL_PASSWORD` и `OPENTOFU_STATE_ENCRYPTION_PASSPHRASE`. При прямом запуске OpenTofu к имени переменной фразы добавляется штатный префикс `TF_VAR_`. [Шифрование OpenTofu](https://opentofu.org/docs/v1.13/language/state/encryption/)
+Выбор, импорт и активация корневого CA, а также выпуск и перевыпуск сертификата nginx остаются отдельными шагами реализации. [Жизненный цикл сертификатов](./product/Bootstrap.md)
 
-Пустой state не содержит привязки к уже созданным ресурсам OpenBao. Запуск `apply` для этого стека может попытаться создать их повторно.
-
-Ключ доступа к secret manager и ключ расшифровки его IaC-state должны быть доступны при восстановлении без уже работающего управляемого сервиса. Это устраняет цикл «чтобы поднять хранилище, сначала прочитать секрет из него же». Текущий [gitignore](./.gitignore) уже исключает содержимое [data/](./data/); при реализации launcher нужно гарантировать, что state, планы, crash logs и служебные файлы действительно пишутся туда.
+Первичную запись мастер-ключа планируем передать операции подключения LiteLLM отдельно. До передачи записью владеет `openbao/base`. Переход требует сохранить существующее значение в OpenBao и снять прежнюю привязку в state до передачи управления. [Текущий ресурс](./infra/environment/openbao/stacks/base/litellm.tf)
 
 ## Контролируемое применение конфигураций
 
@@ -158,11 +147,11 @@ Configuration Reconciler — наш будущий слой применения
 
 ## Запуск и цикл изменения OpenTofu
 
-OpenTofu и вспомогательные CLI запускаем в Docker. Требования к версиям CLI и провайдера задаёт [конфигурация стека](./infra/environment/openbao/stacks/base/versions.tf). [Инструкция OpenTofu для Docker](https://opentofu.org/docs/intro/install/docker/)
+OpenTofu и вспомогательные CLI запускаем в Docker. Требования к версиям CLI и провайдера задаёт [конфигурация стека](./infra/environment/openbao/stacks/base/providers.tf). [Инструкция OpenTofu для Docker](https://opentofu.org/docs/intro/install/docker/)
 
-Контейнеру нужны конфигурация выбранного stack, отдельный writable mount состояния, доверие локальному CA и доступ к API сервиса в его Docker-сети. Имена Windows `hosts` внутрь контейнера не переносятся; endpoint и сетевые aliases задаются явно. Docker socket для API-провайдеров приложений не требуется. Через `TF_DATA_DIR` выносим служебную `.terraform` в runtime-каталог [data/](./data/) и сохраняем одинаковый путь между init, plan и apply: [переменные OpenTofu](https://opentofu.org/docs/cli/config/environment-variables/).
+Исполнитель монтирует каталог выбранного стека в `/workspace` для чтения, служебный каталог OpenTofu — в `/runtime`, каталог сохранённого плана — в `/plan` при plan и apply. Локальные файлы за пределами стека доступны только через отдельно переданные входы или дополнительные монтирования. При plan и apply исполнитель подключается к сети PostgreSQL и сетям сервиса из `stack.json`. [Исполнитель](./infra/packages/opentofu/src/index.ts)
 
-Рабочий цикл такой; перечисленные команды выполняются внутри подготовленной среды Docker. Конкретные команды первого stack — в [инструкции OpenBao](./infra/environment/openbao/stacks/base/README.md):
+Команды OpenTofu выполняются внутри Docker. Последовательность вызовов задаёт [bootstrap](./infra/automation/bootstrap/src/index.ts).
 
 1. Запустить сервис через Compose, завершить первоначальную настройку и выдать машинный доступ с нужными правами. Для Vault/OpenBao отдельно подтвердить init и unseal: успешный healthcheck контейнера этого не гарантирует.
 2. Закрепить версии OpenTofu, провайдера и сервиса; выполнить `tofu init`, сохранить lock-файл. Проверить код через `tofu fmt -check` и `tofu validate`.
@@ -174,11 +163,11 @@ API-скрипт через `local-exec` не становится полноц�
 
 ## Порядок дальнейшего внедрения
 
-Этот порядок относится к целевой системе. Быстрая локальная проверка OpenBao выполняется отдельно, с описанным выше упрощением хранения state и планов.
+Следующие шаги опираются на действующие стеки OpenBao и Authentik.
 
-1. По компонентам определить владельцев объектов, единицы применения и зависимости. Подготовить Docker-среду OpenTofu в `infra/runtimes/`, размещение state/plan в [data/](./data/), шифрование и процедуру восстановления. Выбрать совместимые версии по одному сервису.
-2. Начать с Authentik: перенести под код группы доступа, application/proxy provider Dagu, policies и назначение outpost. Импортировать уже созданные объекты и проверить браузерный вход существующими [проверками доступа](./infra/tests/e2e/access/README.md).
+1. Для нового компонента определить владельцев объектов, границы самостоятельного применения и зависимости. Выбрать совместимый провайдер и отдельную схему PostgreSQL для state.
+2. В Authentik проверить браузерный вход в Dagu через приложение и outpost. [Проверки доступа](./infra/tests/e2e/access/README.md)
 3. Описать структуру и машинные доступы Infisical; передачу значений секретов приложениям оставить отдельной интеграцией. Затем попробовать поддерживаемые ресурсы LiteLLM, определив владельца моделей и ключей.
-4. После выбора хранилища секретов добавить конфигурацию Vault или OpenBao, независимо от init/unseal. Не включать оба в обязательную зависимость платформы только потому, что они есть для сравнения.
+4. Реализовать выбор корневого CA и выпуск сертификата nginx с ролью из стека OpenBao PKI.
 5. По мере внедрения Forgejo/Grafana и других сервисов добавлять их каталоги компонентов и stacks. Нативные конфиги, Dagu/Windmill workflows и профили агентов размещать в соответствующих каталогах `infra/environment/`, меняя mounts и проверяя поведение при каждом переносе.
 6. Реализовать Configuration Reconciler поверх проверенных способов применения. Запуск через Dagu или Semaphore может обслуживать тот же цикл, без второго владельца ресурсов или состояния и без запуска заданий при синхронизации их определений.

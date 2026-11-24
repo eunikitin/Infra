@@ -1,0 +1,5 @@
+{
+  "configDir": "infra/environment/openbao/stacks/base",
+  "dataDir": "data/iac/openbao/base-encrypted",
+  "networks": ["openbao-web"]
+}
