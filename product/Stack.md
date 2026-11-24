@@ -4,7 +4,7 @@
 
 - [**Hyper-V**](https://learn.microsoft.com/windows-server/virtualization/hyper-v/overview) — виртуальные машины и изоляция окружений.
 - **[Docker](https://www.docker.com/) / [Docker Compose](https://docs.docker.com/compose/)** — контейнеризация и управление сервисами.
-- [**OpenTofu**](https://opentofu.org/docs/) — декларативная конфигурация API-ресурсов в составе Environment as Code. Код группируем по компонентам в [infra/environment/](../infra/environment/), рядом с нативными настройками и workflows. Возможности и границы — в [InfrastructureAsCode.md](../InfrastructureAsCode.md); [первый stack OpenBao](../infra/environment/openbao/stacks/base/) применён через Docker runtime: namespace `infra`, KV v2 mount `kv` внутри него и секрет `litellm/master-key` с существующим ключом LiteLLM созданы с OpenTofu `1.13.9`, `hashicorp/vault` `5.13.0` и OpenBao `2.7.3`. Совпадение ключа подтверждено через API; повторный plan всех трёх ресурсов пуст. Исходный `.env` остаётся источником ключа; LiteLLM на OpenBao не переключён.
+- [**OpenTofu**](https://opentofu.org/docs/) — декларативная конфигурация API-ресурсов в составе Environment as Code. Код группируем по компонентам в [infra/environment/](../infra/environment/), рядом с нативными настройками и workflows. Базовый стек OpenBao управляет namespace `infra` и KV v2 mount `kv` внутри него. [Возможности и границы](../InfrastructureAsCode.md) · [Базовый стек OpenBao](../infra/environment/openbao/stacks/base/)
 - **[Nginx](https://nginx.org/) / [Caddy](https://caddyserver.com/)** — обратный прокси, HTTPS и маршрутизация запросов.
 - [**Portainer CE**](https://www.portainer.io/) — веб-интерфейс управления Docker, контейнерами, volumes и Compose stacks.
 

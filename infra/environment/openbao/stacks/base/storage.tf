@@ -20,3 +20,11 @@ resource "vault_mount" "infra_kv" {
     prevent_destroy = true
   }
 }
+
+removed {
+  from = vault_kv_secret_v2.litellm_master_key
+
+  lifecycle {
+    destroy = false
+  }
+}

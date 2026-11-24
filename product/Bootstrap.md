@@ -18,7 +18,7 @@
 
 ### [x] Инициализируем структуру хранилища через OpenTofu
 
-Базовый стек создаёт namespace `infra`, хранилище KV v2 и запись с существующим мастер-ключом LiteLLM из локального `.env`. Следующим планом согласуем PKI mount, роль nginx и право на подпись CSR для имён из `infra/hosts.example`. На подготовленном стенде команда `infra bootstrap pki` применяет настройки PKI и проверяет сертификаты. [Базовый стек](../infra/environment/openbao/stacks/base/) · [Стек PKI](../infra/environment/openbao/stacks/pki/)
+Базовый стек создаёт namespace `infra` и хранилище KV v2. Следующим планом согласуем PKI mount, роль nginx и право на подпись CSR для имён из `infra/hosts.example`. На подготовленном стенде команда `infra bootstrap pki` применяет настройки PKI и проверяет сертификаты. [Базовый стек](../infra/environment/openbao/stacks/base/) · [Стек PKI](../infra/environment/openbao/stacks/pki/)
 
 ### [x] Выпускаем или восстанавливаем корневой сертификат
 

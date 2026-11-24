@@ -1,41 +1,23 @@
 import type { OpenTofuStack, OpenTofuStateOptions } from '@infra/opentofu'
 import type { Command } from 'commander'
 import { Buffer } from 'node:buffer'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
-import { parseEnv } from 'node:util'
-import { confirm, isCancel, password } from '@clack/prompts'
+import { confirm, isCancel } from '@clack/prompts'
 import { assertOpenBaoNamespaceAbsent, bootstrapPkiCertificates, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames, recoveryRootPath } from '@infra/env-openbao'
 import { applyStack, checkStackEncryption, initializeStack, planStack } from '@infra/opentofu'
-import { getVaultSealStatus, initializeVault as openBaoInitializeVault, prepareRaftDataDir, unsealVault } from '@infra/service-openbao'
+
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
 import { Argument, Option } from 'commander'
 import authentikDaguStack from '../../../environment/authentik/stacks/dagu/stack.json' with { type: 'json' }
-import { startComposeService } from './startComposeService'
+import { BootstrapCancelledError } from './errors/BootstrapCancelled.error'
+import { getOpenTofuApiToken } from './helpers/getOpenTofuApiToken'
+import { promptSecret } from './helpers/promptSecret'
+import { startComposeService } from './helpers/startComposeService'
+import { startOpenBao } from './startOpenBao'
 
-const bootstrapCancelled = new Error('Bootstrap cancelled.')
 const openBaoAddress = 'http://openbao:8200'
-
-async function promptSecret(options: Parameters<typeof password>[0]): Promise<string> {
-  const value = await password({ ...options, output: process.stderr })
-  if (isCancel(value)) {
-    throw bootstrapCancelled
-  }
-  return value
-}
-
-async function readLiteLlmMasterKey(rootDir: string): Promise<string> {
-  const envPath = 'infra/services/litellm/.env'
-  const contents = await readFile(join(rootDir, envPath), 'utf8').catch(() => {
-    throw new Error(`Could not read the existing LiteLLM configuration in ${envPath}.`)
-  })
-  const key = parseEnv(contents).LITELLM_MASTER_KEY
-  if (!key?.trim() || /[\0\r\n]/.test(key)) {
-    throw new Error(`Set a nonempty, single-line LITELLM_MASTER_KEY in ${envPath}.`)
-  }
-  return key
-}
 
 async function applyApprovedStackPlan(
   name: string,
@@ -58,7 +40,7 @@ async function applyApprovedStackPlan(
     output: process.stderr,
   })
   if (approved !== true) {
-    throw bootstrapCancelled
+    throw new BootstrapCancelledError()
   }
 
   await applyStack(stack, state, providerEnv, planPath)
@@ -66,52 +48,6 @@ async function applyApprovedStackPlan(
     throw new Error(`The ${name} plan was applied, but its encrypted state could not be verified.`)
   }
   return true
-}
-
-async function getApiToken(environmentToken: string | undefined, service: string): Promise<string> {
-  return environmentToken?.trim() || (await promptSecret({
-    message: `${service} API token for OpenTofu`,
-    validate: value => value?.trim() && !/\s/.test(value.trim())
-      ? undefined
-      : `Enter a valid ${service} API token.`,
-  })).trim()
-}
-
-async function startOpenBao(rootDir: string): ReturnType<typeof openBaoInitializeVault> {
-  await prepareRaftDataDir(rootDir)
-  await startComposeService({ rootDir }, 'openbao')
-  const openBao = await openBaoInitializeVault(rootDir)
-  const seal = await getVaultSealStatus(rootDir)
-
-  if (!seal.initialized) {
-    throw new Error('OpenBao initialization could not be confirmed.')
-  }
-
-  if (openBao === 'initialized') {
-    process.stderr.write('OpenBao initialized. Keys saved to secrets/openbao/keys.txt under the Infra root.\n')
-  }
-
-  if (seal.sealed) {
-    const count = seal.threshold - seal.progress
-    const keys: string[] = []
-    for (let number = 1; number <= count; number++) {
-      const key = await promptSecret({
-        message: `OpenBao unseal key ${number} of ${count}`,
-        validate: (value) => {
-          const share = value?.trim()
-          if (!share || /\s/.test(share) || share.includes('\0')) {
-            return 'Enter one OpenBao unseal key.'
-          }
-          if (keys.includes(share)) {
-            return 'Enter a different OpenBao unseal key.'
-          }
-        },
-      })
-      keys.push(key.trim())
-    }
-    await unsealVault(rootDir, keys)
-  }
-  return openBao
 }
 
 async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: string): Promise<void> {
@@ -155,7 +91,7 @@ async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: stri
         output: process.stderr,
       })
       if (isCancel(replace)) {
-        throw bootstrapCancelled
+        throw new BootstrapCancelledError()
       }
       return replace
     },
@@ -201,7 +137,7 @@ export function registerBootstrapCommand(program: Command): void {
         const context = { rootDir }
         const stackState = { rootDir, postgresPassword, stateEncryptionPassphrase }
         if (stack === 'pki') {
-          await configureOpenBaoPki(stackState, await getApiToken(process.env.VAULT_TOKEN, 'OpenBao'))
+          await configureOpenBaoPki(stackState, await getOpenTofuApiToken(process.env.VAULT_TOKEN, 'OpenBao'))
           return
         }
 
@@ -219,15 +155,14 @@ export function registerBootstrapCommand(program: Command): void {
         await initializeStack(openBaoBaseStack, stackState)
         const existingStateEncryption = await checkStackEncryption(openBaoBaseStack, stackState)
 
-        const litellmMasterKey = await readLiteLlmMasterKey(rootDir)
-        const vaultToken = await getApiToken(process.env.VAULT_TOKEN, 'OpenBao')
+        const vaultToken = await getOpenTofuApiToken(process.env.VAULT_TOKEN, 'OpenBao')
         if (existingStateEncryption === 'empty') {
           await assertOpenBaoNamespaceAbsent(rootDir, vaultToken)
         }
         const openBaoApplied = await applyApprovedStackPlan('OpenBao base stack', openBaoBaseStack, stackState, {
           VAULT_ADDR: openBaoAddress,
           VAULT_TOKEN: vaultToken,
-        }, { TF_VAR_litellm_master_key: litellmMasterKey })
+        })
         const stateEncryption = openBaoApplied ? 'verified' : existingStateEncryption
 
         process.stdout.write('OpenTofu database is ready.\n')
@@ -247,7 +182,7 @@ export function registerBootstrapCommand(program: Command): void {
         if (authentik) {
           await initializeStack(authentikDaguStack, stackState)
           await checkStackEncryption(authentikDaguStack, stackState)
-          const token = await getApiToken(process.env.AUTHENTIK_TOKEN, 'Authentik')
+          const token = await getOpenTofuApiToken(process.env.AUTHENTIK_TOKEN, 'Authentik')
           await applyApprovedStackPlan('Authentik Dagu stack', authentikDaguStack, stackState, {
             AUTHENTIK_URL: 'http://authentik:9000',
             AUTHENTIK_TOKEN: token,
@@ -256,7 +191,7 @@ export function registerBootstrapCommand(program: Command): void {
         }
       }
       catch (error) {
-        if (error !== bootstrapCancelled) {
+        if (!(error instanceof BootstrapCancelledError)) {
           throw error
         }
         process.exitCode = 130
