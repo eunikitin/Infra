@@ -9,7 +9,7 @@ import { BootstrapCancelledError } from './errors/BootstrapCancelled.error'
 import { applyApprovedStackPlan } from './helpers/applyApprovedStackPlan'
 import { promptSecret } from './helpers/promptSecret'
 
-export async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: string): Promise<void> {
+export async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: string, environmentRootCaPassphrase?: string): Promise<void> {
   const dnsNames = await readNginxDnsNames(state.rootDir)
   await initializeStack(openBaoPkiStack, state)
   await checkStackEncryption(openBaoPkiStack, state)
@@ -26,20 +26,20 @@ export async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToke
         return promptSecret({
           message: `Passphrase for ${recoveryRootPath}`,
           validate: value => value ? undefined : 'Enter the recovery passphrase.',
-        })
+        }, environmentRootCaPassphrase)
       }
       const passphrase = await promptSecret({
         message: 'Choose a passphrase for the new root CA recovery file',
         validate: value => !value || /[\0\r\n]/.test(value) || Buffer.byteLength(value) > 1023
           ? 'Enter a nonempty, single-line passphrase of at most 1023 UTF-8 bytes.'
           : undefined,
-      })
+      }, environmentRootCaPassphrase)
       await promptSecret({
         message: 'Confirm the root CA recovery passphrase',
         validate: value => value === passphrase
           ? undefined
           : 'Passphrases do not match.',
-      })
+      }, environmentRootCaPassphrase)
       return passphrase
     },
     async confirmReplacement(openBaoFingerprint, diskFingerprint) {

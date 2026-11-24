@@ -3,7 +3,7 @@ import { getVaultSealStatus, initializeVault, prepareRaftDataDir, unsealVault } 
 import { promptSecret } from './helpers/promptSecret'
 import { startComposeService } from './helpers/startComposeService'
 
-export async function startOpenBao(rootDir: string): ReturnType<typeof initializeVault> {
+export async function startOpenBao(rootDir: string, getEnvironmentVariable: (name: string) => string | undefined): ReturnType<typeof initializeVault> {
   await prepareRaftDataDir(rootDir)
   await startComposeService({ rootDir }, 'openbao')
   const openBao = await initializeVault(rootDir)
@@ -18,7 +18,12 @@ export async function startOpenBao(rootDir: string): ReturnType<typeof initializ
   }
 
   if (seal.sealed) {
-    const count = seal.threshold - seal.progress
+    const environmentKeys = Array.from({ length: seal.threshold }, (_, index) => getEnvironmentVariable(`OPENBAO_UNSEAL_KEY_${index + 1}`))
+    // On resumption, any of the configured shares may already have been accepted.
+    const inputs = seal.progress > 0
+      ? environmentKeys.filter(Boolean)
+      : environmentKeys
+    const count = Math.max(seal.threshold - seal.progress, inputs.length)
     const keys: string[] = []
     for (let number = 1; number <= count; number++) {
       const key = await promptSecret({
@@ -32,7 +37,7 @@ export async function startOpenBao(rootDir: string): ReturnType<typeof initializ
             return 'Enter a different OpenBao unseal key.'
           }
         },
-      })
+      }, inputs[number - 1])
       keys.push(key.trim())
     }
     await unsealVault(rootDir, keys)
