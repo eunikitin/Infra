@@ -9,7 +9,7 @@ const executeFile = promisify(execFile)
 export async function startComposeService(
   context: OperationContext,
   service: string,
-  environment?: NodeJS.ProcessEnv,
+  { environment, reconcile = false }: { environment?: NodeJS.ProcessEnv, reconcile?: boolean } = {},
 ): Promise<void> {
   try {
     await executeFile('docker', [
@@ -18,8 +18,9 @@ export async function startComposeService(
       join(context.rootDir, 'infra/compose/compose.yaml'),
       'up',
       '--wait',
-      '--no-deps',
-      '--no-recreate',
+      ...(reconcile
+        ? []
+        : ['--no-deps', '--no-recreate']),
       service,
     ], {
       cwd: context.rootDir,

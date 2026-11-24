@@ -42,7 +42,7 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ../../../infra/nginx
+        source: ../../../infra/environment/nginx
         target: /etc/nginx
         read_only: true
         bind:

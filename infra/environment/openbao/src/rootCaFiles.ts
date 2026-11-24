@@ -79,21 +79,24 @@ export function unlockRecoveryRoot(recovery: RecoveryRoot, passphrase: string): 
   return Buffer.from(key.export({ type: 'pkcs8', format: 'pem' }))
 }
 
-// Hard-link publication gives the recovery file create-if-absent semantics even
-// if two bootstraps finish generating different roots at the same time.
-async function publishFile(path: string, contents: string | Buffer, createOnly: boolean): Promise<void> {
+export async function publishPkiFile(
+  path: string,
+  contents: string | Buffer,
+  access: 'public' | 'private' | 'private-create',
+): Promise<void> {
+  const privateFile = access !== 'public'
   const directory = dirname(path)
   await mkdir(directory, {
     recursive: true,
-    mode: createOnly ? 0o700 : 0o755,
+    mode: privateFile ? 0o700 : 0o755,
   })
-  const temporary = join(directory, `.root-ca-${randomUUID()}.tmp`)
-  const file = await open(temporary, 'wx', createOnly ? 0o600 : 0o644)
+  const temporary = join(directory, `.pki-${randomUUID()}.tmp`)
+  const file = await open(temporary, 'wx', privateFile ? 0o600 : 0o644)
   try {
     try {
-      if (createOnly && process.platform === 'win32') {
+      if (privateFile && process.platform === 'win32') {
         // POSIX mode does not set a Windows ACL. Restrict the empty temporary
-        // file to its owner before writing the encrypted recovery key.
+        // file to its owner before writing private key material.
         await executeFile('icacls.exe', [
           temporary,
           '/grant:r',
@@ -107,7 +110,8 @@ async function publishFile(path: string, contents: string | Buffer, createOnly: 
     finally {
       await file.close()
     }
-    if (createOnly) {
+    if (access === 'private-create') {
+      // The recovery file must never replace an existing copy.
       await link(temporary, path)
     }
     else {
@@ -159,7 +163,9 @@ export async function runLocalOpenSsl(rootDir: string, args: string[], input?: B
     const [[code], output] = await Promise.all([
       once(child, 'close'),
       buffer(child.stdout),
-      pipeline(Readable.from(input ? [input] : []), child.stdin),
+      pipeline(Readable.from(input
+        ? [input]
+        : []), child.stdin),
     ])
     if (code === 0) {
       return output
@@ -215,7 +221,7 @@ export async function generateRecoveryRoot(rootDir: string, passphrase: string):
   }
   const recovery = parseRecoveryRoot(bundle.toString('utf8'))
   matchingPrivateKey(recovery, passphrase)
-  await publishFile(join(rootDir, recoveryRootPath), bundle, true)
+  await publishPkiFile(join(rootDir, recoveryRootPath), bundle, 'private-create')
   return recovery
 }
 
@@ -241,6 +247,6 @@ export async function publishRootTrust(rootDir: string, certificate: X509Certifi
         throw error
       }
     }
-    await publishFile(path, contents, false)
+    await publishPkiFile(path, contents, 'public')
   }
 }

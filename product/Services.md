@@ -18,7 +18,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | nginx | [infra.lan](http://infra.lan), [nginx.lan](http://nginx.lan) | Проверочная страница первой волны; затем обратный прокси к WebUI приложений. | Запущен; конфигурация и health проверены |
 
-Запуск, проверки и ручное обновление `hosts` описаны в [инструкции инфраструктуры](../infra/README.md). Конфигурация входа: [nginx.conf](../infra/nginx/nginx.conf), [список имён](../infra/hosts.example).
+Запуск, проверки и ручное обновление `hosts` описаны в [инструкции инфраструктуры](../infra/README.md). Конфигурация входа: [nginx.conf](../infra/environment/nginx/nginx.conf), [список имён](../infra/hosts.example).
 
 ## Следующие волны — WebUI
 

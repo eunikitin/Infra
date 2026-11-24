@@ -1,12 +1,12 @@
 import type { OpenTofuStack, OpenTofuStateOptions } from '@infra/opentofu'
 import type { Command } from 'commander'
 import { Buffer } from 'node:buffer'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { parseEnv } from 'node:util'
 import { confirm, isCancel, password } from '@clack/prompts'
-import { assertOpenBaoNamespaceAbsent, bootstrapRootCa, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames, recoveryRootPath } from '@infra/env-openbao'
+import { assertOpenBaoNamespaceAbsent, bootstrapPkiCertificates, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames, recoveryRootPath } from '@infra/env-openbao'
 import { applyStack, checkStackEncryption, initializeStack, planStack } from '@infra/opentofu'
 import { getVaultSealStatus, initializeVault as openBaoInitializeVault, prepareRaftDataDir, unsealVault } from '@infra/service-openbao'
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
@@ -125,7 +125,7 @@ async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: stri
     TF_VAR_nginx_dns_names: JSON.stringify(dnsNames),
   })
   process.stdout.write('OpenBao PKI mount, nginx role and signing policy are configured.\n')
-  const root = await bootstrapRootCa({ rootDir: state.rootDir, vaultToken }, {
+  const { fingerprint, recoveryFileMatches, nginx } = await bootstrapPkiCertificates({ rootDir: state.rootDir, vaultToken }, {
     async requestPassphrase(purpose) {
       if (purpose === 'import') {
         return promptSecret({
@@ -159,17 +159,18 @@ async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: stri
       }
       return replace
     },
-  })
-  process.stdout.write(`Active root CA SHA-256: ${root.fingerprint}\nPublic certificates: data/pki/trust/root_ca.crt (PEM), data/pki/trust/root_ca.cer (DER).\n`)
-  if (root.recoveryFileMatches) {
+  }, dnsNames)
+  process.stdout.write(`Active root CA SHA-256: ${fingerprint}\nPublic certificates: data/pki/trust/root_ca.crt (PEM), data/pki/trust/root_ca.cer (DER).\n`)
+  if (recoveryFileMatches) {
     process.stdout.write(`Back up ${recoveryRootPath} and its passphrase securely. Verify the backup, then delete the local recovery file.\n`)
   }
+  process.stdout.write(`Nginx certificate ${nginx.status} in data/pki/tls/nginx.pem. Valid until ${nginx.validTo.toISOString()}.\n`)
 }
 
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Bootstrap the OpenTofu state database and OpenBao')
+    .description('Bootstrap OpenTofu state, OpenBao and Nginx')
     .addArgument(new Argument('[stack]', 'Configure only this stack on an existing installation').choices(['pki']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .option('--authentik', 'Also configure Dagu in Authentik')
@@ -206,7 +207,7 @@ export function registerBootstrapCommand(program: Command): void {
 
         await prepareOpenTofuState(context)
         await startComposeService(context, 'opentofu-state-postgres', {
-          OPENTOFU_POSTGRESQL_PASSWORD: postgresPassword,
+          environment: { OPENTOFU_POSTGRESQL_PASSWORD: postgresPassword },
         })
         if (!await openTofuCheckConnection(context, postgresPassword)) {
           throw new Error('Could not connect to PostgreSQL for OpenTofu state.')
@@ -238,6 +239,10 @@ export function registerBootstrapCommand(program: Command): void {
           : 'Previously initialized OpenBao is unsealed.\n')
 
         await configureOpenBaoPki(stackState, vaultToken)
+
+        await mkdir(join(rootDir, 'data/nginx'), { recursive: true })
+        await startComposeService(context, 'nginx', { reconcile: true })
+        process.stdout.write('Nginx is ready at https://infra.lan/\n')
 
         if (authentik) {
           await initializeStack(authentikDaguStack, stackState)

@@ -1,7 +1,10 @@
+import type { X509Certificate } from 'node:crypto'
+import type { NginxTlsResult } from './nginxTlsFiles'
 import type { RootCaVaultContext } from './rootCaVault'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import lockfile from 'proper-lockfile'
+import { publishNginxTls, publishNginxTlsGeneration } from './nginxTlsFiles'
 import { generateRecoveryRoot, publishRootTrust, readRecoveryRoot, unlockRecoveryRoot } from './rootCaFiles'
 import { activateRootCa, readActiveRootCa } from './rootCaVault'
 
@@ -11,8 +14,14 @@ interface RootCaPrompts {
 }
 
 interface RootCaResult {
+  certificate: X509Certificate
+  recoveryFileMatches: boolean
+}
+
+interface PkiCertificatesResult {
   fingerprint: string
   recoveryFileMatches: boolean
+  nginx: NginxTlsResult
 }
 
 async function reconcileRootCa(context: RootCaVaultContext, prompts: RootCaPrompts): Promise<RootCaResult> {
@@ -37,21 +46,29 @@ async function reconcileRootCa(context: RootCaVaultContext, prompts: RootCaPromp
   if (verified?.fingerprint256 !== active.fingerprint256) {
     throw new Error('The active OpenBao root changed. Restart bootstrap before publishing the trust files.')
   }
-  await publishRootTrust(context.rootDir, verified)
   return {
-    fingerprint: active.fingerprint256,
+    certificate: verified,
     recoveryFileMatches: recovery?.certificate.fingerprint256 === active.fingerprint256,
   }
 }
 
-export async function bootstrapRootCa(context: RootCaVaultContext, prompts: RootCaPrompts): Promise<RootCaResult> {
+export async function bootstrapPkiCertificates(
+  context: RootCaVaultContext,
+  prompts: RootCaPrompts,
+  dnsNames: string[],
+): Promise<PkiCertificatesResult> {
   const directory = join(context.rootDir, 'data/pki')
   await mkdir(directory, { recursive: true })
   const release = await lockfile.lock(directory, {
     lockfilePath: join(directory, '.root-ca.lock'),
   })
   try {
-    return await reconcileRootCa(context, prompts)
+    const { certificate, recoveryFileMatches } = await reconcileRootCa(context, prompts)
+    const { status, certificate: nginxCertificate } = await publishNginxTls(context, certificate, dnsNames)
+    await publishRootTrust(context.rootDir, certificate)
+    await publishNginxTlsGeneration(context.rootDir, nginxCertificate)
+    const nginx = { status, validTo: nginxCertificate.validToDate }
+    return { fingerprint: certificate.fingerprint256, recoveryFileMatches, nginx }
   }
   finally {
     await release()

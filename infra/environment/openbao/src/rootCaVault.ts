@@ -22,7 +22,7 @@ interface Issuer {
   canSign: boolean
 }
 
-async function bao(
+export async function bao(
   context: RootCaVaultContext,
   operation: BaoOperation,
   path: string,
@@ -82,7 +82,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function resultData(result: unknown): Record<string, unknown> {
+export function resultData(result: unknown): Record<string, unknown> {
   if (!isRecord(result) || !isRecord(result.data)) {
     throw new Error('OpenBao returned an invalid PKI response.')
   }
