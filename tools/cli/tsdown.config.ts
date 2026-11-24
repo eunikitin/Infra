@@ -12,6 +12,7 @@ export default defineConfig({
       '@infra/operation-bootstrap',
       '@infra/operation-reset',
       '@infra/operation-runner',
+      '@infra/service-nginx',
       '@infra/service-openbao',
       '@infra/service-opentofu-state',
       'proper-lockfile',

@@ -26,6 +26,7 @@
     "@infra/core": "workspace:*",
     "@infra/env-openbao": "workspace:*",
     "@infra/opentofu": "workspace:*",
+    "@infra/service-nginx": "workspace:*",
     "@infra/service-openbao": "workspace:*",
     "@infra/service-opentofu-state": "workspace:*",
     "commander": "^15.1.0"

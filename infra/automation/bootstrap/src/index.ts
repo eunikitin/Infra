@@ -1,12 +1,12 @@
 import type { OpenTofuStack, OpenTofuStateOptions } from '@infra/opentofu'
 import type { Command } from 'commander'
 import { Buffer } from 'node:buffer'
-import { mkdir } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import process from 'node:process'
 import { confirm, isCancel } from '@clack/prompts'
 import { assertOpenBaoNamespaceAbsent, bootstrapPkiCertificates, openBaoBaseStack, openBaoPkiStack, readNginxDnsNames, recoveryRootPath } from '@infra/env-openbao'
 import { applyStack, checkStackEncryption, initializeStack, planStack } from '@infra/opentofu'
+import { bootstrap as prepareNginx } from '@infra/service-nginx'
 
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
 import { Argument, Option } from 'commander'
@@ -175,7 +175,7 @@ export function registerBootstrapCommand(program: Command): void {
 
         await configureOpenBaoPki(stackState, vaultToken)
 
-        await mkdir(join(rootDir, 'data/nginx'), { recursive: true })
+        await prepareNginx(context)
         await startComposeService(context, 'nginx', { reconcile: true })
         process.stdout.write('Nginx is ready at https://infra.lan/\n')
 

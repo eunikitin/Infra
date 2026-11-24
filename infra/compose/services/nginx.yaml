@@ -48,7 +48,7 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ../../../data/nginx
+        source: ../../../logs/nginx
         target: /var/log/nginx
         bind:
           create_host_path: false
