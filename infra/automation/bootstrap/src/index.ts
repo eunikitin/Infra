@@ -1,12 +1,12 @@
 import type { Command } from 'commander'
 import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { parseEnv } from 'node:util'
-import { assertOpenBaoNamespaceAbsent, openBaoBaseStack } from '@infra/env-openbao'
+import { assertOpenBaoNamespaceAbsent, openBaoBaseStack, rootCaPemPath } from '@infra/env-openbao'
 import { checkStackEncryption, initializeStack } from '@infra/opentofu'
-import { authentikCredentialsLocation } from '@infra/service-authentik'
+import { authentikCredentialsLocation, initializeEmbeddedOutpostHost } from '@infra/service-authentik'
 import { bootstrap as prepareDagu } from '@infra/service-dagu'
 import { bootstrap as prepareNginx } from '@infra/service-nginx'
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
@@ -22,6 +22,7 @@ import { promptSecret } from './helpers/promptSecret'
 import { startComposeService } from './helpers/startComposeService'
 import { startAuthentik } from './startAuthentik'
 import { startOpenBao } from './startOpenBao'
+import { verifyDaguGateway } from './verifyDaguGateway'
 
 export function registerBootstrapCommand(program: Command): void {
   program
@@ -29,11 +30,7 @@ export function registerBootstrapCommand(program: Command): void {
     .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik and Dagu')
     .addArgument(new Argument('[stack]', 'Configure only this stack on an existing installation').choices(['pki']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
-    .option('--authentik', 'Also configure Dagu in Authentik')
-    .action(async (stack: 'pki' | undefined, { root, authentik }: { root?: string, authentik?: boolean }) => {
-      if (stack && authentik) {
-        throw new Error('Use --authentik with the full bootstrap or specify pki alone.')
-      }
+    .action(async (stack: 'pki' | undefined, { root }: { root?: string }) => {
       if (!process.stdin.isTTY || !process.stderr.isTTY) {
         throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
       }
@@ -123,15 +120,16 @@ export function registerBootstrapCommand(program: Command): void {
         const authentikToken = await startAuthentik(context, vaultToken, authentikAdminEmail)
         process.stdout.write(`Authentik is ready at https://authentik.lan/. Administrator credentials are stored in OpenBao at ${authentikCredentialsLocation}.\n`)
 
-        if (authentik) {
-          await initializeStack(authentikDaguStack, stackState)
-          const token = await getOpenTofuApiToken(getEnvironmentVariable('AUTHENTIK_TOKEN') ?? authentikToken, 'Authentik')
-          await applyApprovedStackPlan('Authentik Dagu stack', authentikDaguStack, stackState, {
-            AUTHENTIK_URL,
-            AUTHENTIK_TOKEN: token,
-          })
-          process.stdout.write('Dagu is configured in Authentik and attached to the embedded outpost.\n')
-        }
+        await initializeStack(authentikDaguStack, stackState)
+        const token = await getOpenTofuApiToken(getEnvironmentVariable('AUTHENTIK_TOKEN') ?? authentikToken, 'Authentik')
+        await applyApprovedStackPlan('Authentik Dagu stack', authentikDaguStack, stackState, {
+          AUTHENTIK_URL,
+          AUTHENTIK_TOKEN: token,
+        })
+        const rootCertificatePath = join(rootDir, rootCaPemPath)
+        await initializeEmbeddedOutpostHost(rootCertificatePath, authentikToken)
+        await verifyDaguGateway(rootCertificatePath)
+        process.stdout.write('Dagu is protected by Authentik through Nginx.\n')
 
         // Dagu
         await prepareDagu(context)

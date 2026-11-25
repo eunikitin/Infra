@@ -28,7 +28,7 @@ services:
     extends:
       file: ../includes/cert.yaml
       service: cert
-    image: ghcr.io/goauthentik/server:2026.8.6
+    image: &authentik-image ghcr.io/goauthentik/server:2026.8.7@sha256:1675a017c46ba7f4f15333aeafeeb64538c581673bcbcd36af872cdf7de4e7f7
     command: [server]
     restart: "no"
     shm_size: 512mb
@@ -38,6 +38,7 @@ services:
       AUTHENTIK_POSTGRESQL__USER: authentik
       AUTHENTIK_POSTGRESQL__PASSWORD: "${INFRA_AUTHENTIK_POSTGRES_PASSWORD:-}"
       AUTHENTIK_SECRET_KEY: "${INFRA_AUTHENTIK_SECRET_KEY:-}"
+      AUTHENTIK_WEB__BASE_URL: &authentik-web-base-url https://authentik.lan
       AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
       AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
@@ -100,7 +101,7 @@ services:
     extends:
       file: ../includes/cert.yaml
       service: cert
-    image: ghcr.io/goauthentik/server:2026.8.6
+    image: *authentik-image
     command: [worker]
     restart: "no"
     shm_size: 512mb
@@ -113,6 +114,7 @@ services:
       AUTHENTIK_POSTGRESQL__USER: authentik
       AUTHENTIK_POSTGRESQL__PASSWORD: "${INFRA_AUTHENTIK_POSTGRES_PASSWORD:-}"
       AUTHENTIK_SECRET_KEY: "${INFRA_AUTHENTIK_SECRET_KEY:-}"
+      AUTHENTIK_WEB__BASE_URL: *authentik-web-base-url
       AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
       AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"

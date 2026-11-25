@@ -10,20 +10,26 @@ services:
     environment:
       DAGU_HOME: /var/lib/dagu
       DAGU_TZ: Europe/Moscow
+      DAGU_AUTH_MODE: "none"
     expose:
       - "8080"
     networks:
       - dagu-backend
     volumes:
       - type: bind
-        source: ../../environment/dagu/config.yaml
-        target: /etc/dagu/config.yaml
+        source: ../../environment/dagu
+        target: /etc/dagu
         read_only: true
         bind:
           create_host_path: false
       - type: bind
         source: ../../../data/dagu
         target: /var/lib/dagu
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../logs/dagu
+        target: /var/log/dagu
         bind:
           create_host_path: false
     healthcheck:

@@ -1,5 +1,14 @@
 public_url: https://dagu.lan
-auth:
-  mode: builtin
+skip_examples: true
+paths:
+  dags_dir: /etc/dagu/workflows
+  base_config: /etc/dagu/base.yaml
+  calendars_dir: /etc/dagu/calendars
+  wiki_dir: /etc/dagu/wiki
+  log_dir: /var/log/dagu
+  admin_logs_dir: /var/log/dagu/admin
+  event_store_dir: /var/log/dagu/admin/events
+permissions:
+  write_dags: false
 terminal:
   enabled: false

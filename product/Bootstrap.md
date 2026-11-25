@@ -68,47 +68,45 @@ Bootstrap публикует активный корень в `data/pki/trust/ro
 
 При чистой установке генерируем пароль администратора `akadmin` и API-токен, сохраняем их вместе с секретами PostgreSQL и Authentik в `kv/authentik` пространства имён `infra` в OpenBao и запускаем PostgreSQL, сервер и worker Authentik. Передаём worker `AUTHENTIK_BOOTSTRAP_EMAIL`, `AUTHENTIK_BOOTSTRAP_PASSWORD` и `AUTHENTIK_BOOTSTRAP_TOKEN`. Адрес по умолчанию — `akadmin@authentik.lan`. Для первой установки его можно задать через `AUTHENTIK_BOOTSTRAP_EMAIL`. При повторном запуске используем существующую базу и секреты без их перезаписи. Проверяем, что API принимает токен активного администратора. При ошибке останавливаем шаг. [Реализация](../infra/automation/bootstrap/src/startAuthentik.ts) · [Автоматическая установка](https://docs.goauthentik.io/install-config/automated-install/)
 
-### [ ] Инициализируем настройки Authentik через OpenTofu
+### [x] Инициализируем настройки Authentik через OpenTofu
 
-Передаём токен из OpenBao через `AUTHENTIK_TOKEN` и автоматически применяем стеки Authentik в составе `infra bootstrap`. Ручная настройка через браузер не требуется. [Стек Dagu](../infra/environment/authentik/stacks/dagu/)
+После запуска Authentik `infra bootstrap` строит план стека доступа к Dagu и применяет изменения после подтверждения. Стек управляет приложением Dagu, proxy provider, привязкой к группе `authentik Admins` и подключением provider к встроенному outpost. При чистой установке bootstrap заполняет публичный адрес outpost через API Authentik с токеном из OpenBao. [Стек Dagu](../infra/environment/authentik/stacks/dagu/)
 
 ## 5. Dagu
 
 ### [x] Bootstrap Dagu
 
-`infra bootstrap` создаёт каталог `data/dagu`, запускает сервер и планировщик через Docker Compose и ждёт успешной проверки `/api/v1/health`. При повторном запуске Dagu использует тот же каталог данных. Первого администратора создаём на странице `/setup` Dagu. [Конфигурация](../infra/environment/dagu/config.yaml)
+После настройки доступа через Authentik `infra bootstrap` подготавливает `data/dagu` для состояния и `logs/dagu` для файловых журналов, запускает сервер и планировщик через Docker Compose и ждёт успешной проверки `/api/v1/health`. При повторном запуске Dagu использует те же каталоги. Настройки, общие параметры и определения workflows читаются напрямую из `infra/environment/dagu/`. Генерация демонстрационных workflows отключена. [Конфигурация](../infra/environment/dagu/config.yaml)
 
-### [ ] Отключение встроенной авторизации и добавление внешней авторизации через Authentik
+### [x] Отключение встроенной авторизации и добавление внешней авторизации через Authentik
 
-Отключаем авторизацию чтобы убрать внутреннюю авторизацию и позже закрыть Dagu за Authentik
+Nginx проверяет доступ к панели и API Dagu через встроенный outpost Authentik. Войти могут участники группы `authentik Admins`. Dagu использует `DAGU_AUTH_MODE=none` и доступен Nginx по закрытой сети Docker. [Маршрут Nginx](../infra/environment/nginx/conf.d/services.conf) · [Compose](../infra/compose/services/dagu.yaml)
 
-## 6. Kopia
+## 6. LiteLLM
+
+## 7. Kopia
 
 ### [ ] Сохраняем согласованные копии PostgreSQL и снимок Raft и проверяем восстановление
 
 К этому шагу в OpenTofu, OpenBao и Authentik уже есть постоянные данные.
 
-## 7. ntfy
+## 8. ntfy
 
 ### [ ] Создаём тему, куда задания Dagu и мониторы отправят уведомления о сбоях
 
-## 8. Uptime Kuma
+## 9. Uptime Kuma
 
 ### [ ] Добавляем проверки опубликованных HTTPS-адресов и проверяем доставку уведомления в ntfy
 
-## 9. Forgejo
+## 10. Forgejo
 
 ### [ ] Подключаем репозиторий для CI и проектных инструментов и настраиваем вход через Authentik
 
-## 10. Forgejo Actions runner
+## 11. Forgejo Actions runner
 
 ### [ ] Регистрируем runner в Forgejo и запускаем первую проверку из репозитория
 
 После первого рабочего CI можно подключить Renovate.
-
-## 11. LiteLLM Proxy
-
-### [ ] Подключаем ключи из OpenBao и выполняем первый запрос к модели
 
 Этот запрос используем для проверки трассировки и оценки ответов.
 

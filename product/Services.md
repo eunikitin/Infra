@@ -26,7 +26,7 @@
 
 | Волна | Инструмент | Локальный адрес | Назначение / условия | Статус |
 | --- | --- | --- | --- | --- |
-| 2 | [Dagu](https://docs.dagu.sh/server-admin/deployment/docker-compose) | [dagu.lan](https://dagu.lan) | Workflows, история и логи. Первого администратора создаём в Dagu при первом входе. [Конфигурация](../infra/environment/dagu/config.yaml) | Включён в `infra bootstrap` |
+| 2 | [Dagu](https://docs.dagu.sh/server-admin/deployment/docker-compose) | [dagu.lan](https://dagu.lan) | Workflows, история и логи. Вход через Authentik для группы `authentik Admins`. [Конфигурация](../infra/environment/dagu/config.yaml) | Включён в `infra bootstrap` |
 | 2 | [Windmill](https://www.windmill.dev/docs/advanced/self_host) | [windmill.lan](http://windmill.lan) | Скрипты, flows и приложения; добавлены PostgreSQL, worker и сервис редактора. [Конфигурация и первый вход](../infra/windmill/README.md). | Конфигурация подготовлена, не запущен |
 | 2 | [Kandev](https://kandev.ai/docs/docker) | [kandev.lan](http://kandev.lan) | Задачи и работа агентов; подключение реальных агентов — отдельный шаг. | Запланирован |
 | 3 | [Forgejo](https://forgejo.org/docs/latest/admin/installation/docker/) | [forgejo.lan](http://forgejo.lan) | Git, задачи, PR и интерфейс Actions; runner для выполнения Actions подключается отдельно. | Запланирован |
@@ -46,7 +46,7 @@
 | 5 | [Homepage](https://gethomepage.dev/) | [homepage.lan](http://homepage.lan) | Портал ссылок и виджеты сервисов. | Запланирован |
 | 5 | [ntfy](https://docs.ntfy.sh/subscribe/web/) | [ntfy.lan](http://ntfy.lan) | Подписка на темы и чтение уведомлений в браузере. | Запланирован |
 | 6 | [Portainer CE](https://docs.portainer.io/start/install-ce/server/docker/linux) | [portainer.lan](http://portainer.lan) | Управление Docker; доступ к Docker API потребуется на его волне. | Запланирован |
-| 6 | [Authentik](https://docs.goauthentik.io/install-config/install/docker-compose/) | [authentik.lan](http://authentik.lan) | Пользователи, приложения, политики и SSO. | Запланирован |
+| 6 | [Authentik](https://docs.goauthentik.io/install-config/install/docker-compose/) | [authentik.lan](https://authentik.lan) | Пользователи, приложения, политики и SSO. Стек OpenTofu настраивает доступ к Dagu через встроенный outpost. | Включён в `infra bootstrap` |
 | 6 | [Infisical](https://infisical.com/docs/self-hosting/overview) | [infisical.lan](https://infisical.lan) | Проекты, окружения, секреты и права. [Ручная настройка](../infra/services/infisical/README.md). | Штатные контейнеры; начальная настройка пользователем, автоматическое создание аккаунтов и демопроектов удалено |
 | 6 | [OpenBao](https://openbao.org/docs/) | [openbao.lan/ui/](https://openbao.lan/ui/) | Хранилище секретов с постоянным Raft и [MCP](../infra/services/openbao-mcp/README.md) на `127.0.0.1:3002/mcp`. [Запуск](../infra/services/openbao/README.md). | Штатные контейнеры; инициализация, unseal, доступы и настройки клиентов выполняются пользователем |
 | 6 | [HashiCorp Vault](https://developer.hashicorp.com/vault/docs) | [vault.lan/ui/](https://vault.lan/ui/) | Хранилище секретов с постоянным Raft и официальным [MCP](../infra/services/vault-mcp/README.md) на `127.0.0.1:3003/mcp`. [Запуск](../infra/services/vault/README.md). | Запущены штатные контейнеры; Vault не инициализирован и sealed, токены и клиенты не настроены |
