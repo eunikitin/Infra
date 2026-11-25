@@ -16,8 +16,8 @@ services:
       - dagu-backend
     volumes:
       - type: bind
-        source: ../../../infra/dagu
-        target: /etc/dagu
+        source: ../../environment/dagu/config.yaml
+        target: /etc/dagu/config.yaml
         read_only: true
         bind:
           create_host_path: false

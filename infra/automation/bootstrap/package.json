@@ -28,6 +28,7 @@
     "@infra/hosts": "workspace:*",
     "@infra/opentofu": "workspace:*",
     "@infra/service-authentik": "workspace:*",
+    "@infra/service-dagu": "workspace:*",
     "@infra/service-nginx": "workspace:*",
     "@infra/service-openbao": "workspace:*",
     "@infra/service-opentofu-state": "workspace:*",

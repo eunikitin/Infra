@@ -7,6 +7,7 @@ import { parseEnv } from 'node:util'
 import { assertOpenBaoNamespaceAbsent, openBaoBaseStack } from '@infra/env-openbao'
 import { checkStackEncryption, initializeStack } from '@infra/opentofu'
 import { authentikCredentialsLocation } from '@infra/service-authentik'
+import { bootstrap as prepareDagu } from '@infra/service-dagu'
 import { bootstrap as prepareNginx } from '@infra/service-nginx'
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
 import { Argument, Option } from 'commander'
@@ -25,7 +26,7 @@ import { startOpenBao } from './startOpenBao'
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Bootstrap OpenTofu state, OpenBao, Nginx and Authentik')
+    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik and Dagu')
     .addArgument(new Argument('[stack]', 'Configure only this stack on an existing installation').choices(['pki']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .option('--authentik', 'Also configure Dagu in Authentik')
@@ -131,6 +132,11 @@ export function registerBootstrapCommand(program: Command): void {
           })
           process.stdout.write('Dagu is configured in Authentik and attached to the embedded outpost.\n')
         }
+
+        // Dagu
+        await prepareDagu(context)
+        await startComposeService(context, 'dagu', { reconcile: true })
+        process.stdout.write('Dagu is ready.\n')
       }
       catch (error) {
         if (!(error instanceof BootstrapCancelledError)) {

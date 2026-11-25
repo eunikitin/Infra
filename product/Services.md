@@ -26,7 +26,7 @@
 
 | Волна | Инструмент | Локальный адрес | Назначение / условия | Статус |
 | --- | --- | --- | --- | --- |
-| 2 | [Dagu](https://docs.dagu.sh/server-admin/deployment/docker-compose) | [dagu.lan](http://dagu.lan) | Workflows, история и логи; встроенная авторизация, администратора создать при первом входе. [Конфигурация](../infra/dagu/README.md). | Конфигурация подготовлена, не запущен |
+| 2 | [Dagu](https://docs.dagu.sh/server-admin/deployment/docker-compose) | [dagu.lan](https://dagu.lan) | Workflows, история и логи. Первого администратора создаём в Dagu при первом входе. [Конфигурация](../infra/environment/dagu/config.yaml) | Включён в `infra bootstrap` |
 | 2 | [Windmill](https://www.windmill.dev/docs/advanced/self_host) | [windmill.lan](http://windmill.lan) | Скрипты, flows и приложения; добавлены PostgreSQL, worker и сервис редактора. [Конфигурация и первый вход](../infra/windmill/README.md). | Конфигурация подготовлена, не запущен |
 | 2 | [Kandev](https://kandev.ai/docs/docker) | [kandev.lan](http://kandev.lan) | Задачи и работа агентов; подключение реальных агентов — отдельный шаг. | Запланирован |
 | 3 | [Forgejo](https://forgejo.org/docs/latest/admin/installation/docker/) | [forgejo.lan](http://forgejo.lan) | Git, задачи, PR и интерфейс Actions; runner для выполнения Actions подключается отдельно. | Запланирован |
