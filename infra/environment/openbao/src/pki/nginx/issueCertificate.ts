@@ -1,15 +1,15 @@
+import type { BaoContext } from '@infra/service-openbao'
 import type { Buffer } from 'node:buffer'
-import type { RootCaVaultContext } from './rootCaVault'
 import { X509Certificate } from 'node:crypto'
-import { bao } from './bao'
-import { runLocalOpenSsl } from './rootCaFiles'
-import { resultData } from './rootCaVault'
+import { bao, resultData } from '@infra/service-openbao'
+import { signNginxPath } from '../paths'
+import { runLocalOpenSsl } from '../shared/runOpenSsl'
 
 const csrBegin = '-----BEGIN CERTIFICATE REQUEST-----'
 const csrEnd = '-----END CERTIFICATE REQUEST-----'
 
 export async function issueNginxCertificate(
-  context: RootCaVaultContext,
+  context: BaoContext,
   dnsNames: string[],
 ): Promise<{ certificate: string, privateKey: Buffer }> {
   const commonName = dnsNames[0]
@@ -40,7 +40,7 @@ export async function issueNginxCertificate(
       throw new Error('Local OpenSSL did not return an nginx private key and CSR.')
     }
 
-    const { certificate } = resultData(await bao(context, 'write', 'pki/sign/nginx', [
+    const { certificate } = resultData(await bao(context, 'write', signNginxPath, [
       'csr=-',
       `common_name=${commonName}`,
       `alt_names=${dnsNames.join(',')}`,

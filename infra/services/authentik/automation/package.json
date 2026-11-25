@@ -22,7 +22,8 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@infra/core": "workspace:*"
+    "@infra/core": "workspace:*",
+    "@infra/service-openbao": "workspace:*"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

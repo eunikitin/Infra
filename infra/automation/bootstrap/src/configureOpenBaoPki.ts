@@ -1,8 +1,10 @@
 import type { OpenTofuStateOptions } from '@infra/opentofu'
 import { Buffer } from 'node:buffer'
+import { join } from 'node:path'
 import process from 'node:process'
 import { confirm, isCancel } from '@clack/prompts'
-import { bootstrapPkiCertificates, openBaoPkiStack, readNginxDnsNames, recoveryRootPath } from '@infra/env-openbao'
+import { bootstrapPkiCertificates, nginxTlsPath, openBaoPkiStack, recoveryRootPath, rootCaDerPath, rootCaPemPath } from '@infra/env-openbao'
+import { readHostNames } from '@infra/hosts'
 import { checkStackEncryption, initializeStack } from '@infra/opentofu'
 import { OPEN_BAO_URL } from './configs/urls.config'
 import { BootstrapCancelledError } from './errors/BootstrapCancelled.error'
@@ -10,7 +12,7 @@ import { applyApprovedStackPlan } from './helpers/applyApprovedStackPlan'
 import { promptSecret } from './helpers/promptSecret'
 
 export async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToken: string, environmentRootCaPassphrase?: string): Promise<void> {
-  const dnsNames = await readNginxDnsNames(state.rootDir)
+  const dnsNames = await readHostNames(join(state.rootDir, 'infra/hosts.example'))
   await initializeStack(openBaoPkiStack, state)
   await checkStackEncryption(openBaoPkiStack, state)
   await applyApprovedStackPlan('OpenBao PKI stack', openBaoPkiStack, state, {
@@ -55,9 +57,9 @@ export async function configureOpenBaoPki(state: OpenTofuStateOptions, vaultToke
       return replace
     },
   }, dnsNames)
-  process.stdout.write(`Active root CA SHA-256: ${fingerprint}\nPublic certificates: data/pki/trust/root_ca.crt (PEM), data/pki/trust/root_ca.cer (DER).\n`)
+  process.stdout.write(`Active root CA SHA-256: ${fingerprint}\nPublic certificates: ${rootCaPemPath} (PEM), ${rootCaDerPath} (DER).\n`)
   if (recoveryFileMatches) {
     process.stdout.write(`Back up ${recoveryRootPath} and its passphrase securely. Verify the backup, then delete the local recovery file.\n`)
   }
-  process.stdout.write(`Nginx certificate ${nginx.status} in data/pki/tls/nginx.pem. Valid until ${nginx.validTo.toISOString()}.\n`)
+  process.stdout.write(`Nginx certificate ${nginx.status} in ${nginxTlsPath}. Valid until ${nginx.validTo.toISOString()}.\n`)
 }

@@ -22,7 +22,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@infra/opentofu": "workspace:*",
+    "@infra/service-openbao": "workspace:*",
     "proper-lockfile": "^4.1.2"
   },
   "devDependencies": {

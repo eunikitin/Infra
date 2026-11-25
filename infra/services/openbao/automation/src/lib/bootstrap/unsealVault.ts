@@ -1,10 +1,6 @@
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
 import { isAbsolute } from 'node:path'
-import { Readable } from 'node:stream'
-import { json } from 'node:stream/consumers'
-import { pipeline } from 'node:stream/promises'
-import { baoExecArgs } from './baoExecArgs'
+import { bao } from '../client/bao'
+import { resultData } from '../client/resultData'
 
 export interface VaultSealStatus {
   initialized: boolean
@@ -13,55 +9,37 @@ export interface VaultSealStatus {
   progress: number
 }
 
-async function readSealStatus(
-  rootDir: string,
-  command: string[],
-  errorMessage: string,
-  key?: string,
-): Promise<VaultSealStatus> {
+async function readSealStatus(rootDir: string, key?: string): Promise<VaultSealStatus> {
+  const context = { rootDir, namespace: '' }
   try {
-    const args = [
-      ...baoExecArgs(rootDir, key !== undefined),
-      ...command,
-    ]
-    const child = spawn('docker', args, {
-      cwd: rootDir,
-      stdio: ['pipe', 'pipe', 'ignore'],
-      timeout: 30_000,
-      windowsHide: true,
-    })
-    const [[code], output] = await Promise.all([
-      once(child, 'close'),
-      json(child.stdout) as Promise<unknown>,
-      pipeline(Readable.from([key ?? '']), child.stdin),
-    ])
-    if (code === 0 && typeof output === 'object' && output !== null && 'data' in output) {
-      const data = output.data
-      if (typeof data === 'object' && data !== null
-        && 'initialized' in data && typeof data.initialized === 'boolean'
-        && 'sealed' in data && typeof data.sealed === 'boolean'
-        && 't' in data && typeof data.t === 'number' && Number.isSafeInteger(data.t) && data.t >= 0
-        && 'progress' in data && typeof data.progress === 'number' && Number.isSafeInteger(data.progress) && data.progress >= 0) {
-        return {
-          initialized: data.initialized,
-          sealed: data.sealed,
-          threshold: data.t,
-          progress: data.progress,
-        }
+    const response = key === undefined
+      ? await bao(context, 'read', 'sys/seal-status')
+      : await bao(context, 'write', 'sys/unseal', ['key=-'], key)
+    const { initialized, sealed, t: threshold, progress } = resultData(response)
+    if (typeof initialized === 'boolean' && typeof sealed === 'boolean'
+      && typeof threshold === 'number' && Number.isSafeInteger(threshold) && threshold >= 0
+      && typeof progress === 'number' && Number.isSafeInteger(progress) && progress >= 0) {
+      return {
+        initialized,
+        sealed,
+        threshold,
+        progress,
       }
     }
   }
   catch {
     // Command and parse errors may include response contents.
   }
-  throw new Error(errorMessage)
+  throw new Error(key === undefined
+    ? 'Could not read the OpenBao seal status. Ensure the openbao Compose service is running.'
+    : 'Could not submit an OpenBao unseal key. Check that the key is valid and OpenBao is running.')
 }
 
 export async function getVaultSealStatus(rootDir: string): Promise<VaultSealStatus> {
   if (!isAbsolute(rootDir)) {
     throw new Error('OpenBao seal status requires an absolute rootDir.')
   }
-  const status = await readSealStatus(rootDir, ['read', '-format=json', 'sys/seal-status'], 'Could not read the OpenBao seal status. Ensure the openbao Compose service is running.')
+  const status = await readSealStatus(rootDir)
   if (status.initialized && status.sealed && status.progress >= status.threshold) {
     throw new Error('OpenBao did not report a valid threshold for manual unseal.')
   }
@@ -91,12 +69,7 @@ export async function unsealVault(rootDir: string, keys: readonly string[]): Pro
   }
 
   for (const share of shares) {
-    status = await readSealStatus(rootDir, [
-      'write',
-      '-format=json',
-      'sys/unseal',
-      'key=-',
-    ], 'Could not submit an OpenBao unseal key. Check that the key is valid and OpenBao is running.', share)
+    status = await readSealStatus(rootDir, share)
     if (!status.sealed) {
       return
     }

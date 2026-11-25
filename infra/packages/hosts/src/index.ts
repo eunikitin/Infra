@@ -1,1 +1,1 @@
-export {}
+export { readHostNames } from './readHostNames'

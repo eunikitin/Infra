@@ -1,10 +1,9 @@
-import type { BaoContext } from './bao'
+import type { BaoContext } from '@infra/service-openbao'
 import { Buffer } from 'node:buffer'
 import { createPrivateKey, X509Certificate } from 'node:crypto'
-import { bao } from './bao'
-import { validateRootCertificate } from './rootCaFiles'
-
-export type RootCaVaultContext = BaoContext
+import { bao, isRecord, resultData } from '@infra/service-openbao'
+import { importIssuerPath, issuerConfigPath, issuerPath, issuersPath, keysPath } from '../paths'
+import { validateRootCertificate } from './validateRootCertificate'
 
 interface Issuer {
   certificate: X509Certificate
@@ -12,23 +11,12 @@ interface Issuer {
   canSign: boolean
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-export function resultData(result: unknown): Record<string, unknown> {
-  if (!isRecord(result) || !isRecord(result.data)) {
-    throw new Error('OpenBao returned an invalid PKI response.')
-  }
-  return result.data
-}
-
 function isId(value: unknown): value is string {
   return typeof value === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)
 }
 
-async function readIssuer(context: RootCaVaultContext, id: string): Promise<Issuer> {
-  const data = resultData(await bao(context, 'read', `pki/issuer/${id}`))
+async function readIssuer(context: BaoContext, id: string): Promise<Issuer> {
+  const data = resultData(await bao(context, 'read', `${issuerPath}/${id}`))
   if (data.issuer_id !== id || typeof data.certificate !== 'string' || typeof data.key_id !== 'string'
     || typeof data.revoked !== 'boolean' || typeof data.usage !== 'string') {
     throw new Error('OpenBao returned an unexpected PKI issuer.')
@@ -63,19 +51,19 @@ function rootForComparison(issuer: Issuer, recoveryCertificate?: X509Certificate
     : undefined
 }
 
-async function listIds(context: RootCaVaultContext, path: string): Promise<string[]> {
+async function listIds(context: BaoContext, path: string): Promise<string[]> {
   const ids = await bao(context, 'list', path)
   if (!Array.isArray(ids) || !ids.every(isId)) {
-    throw new Error(`OpenBao returned an invalid list for infra/${path}.`)
+    throw new Error(`OpenBao returned an invalid list for ${context.namespace}/${path}.`)
   }
   return ids
 }
 
 export async function readActiveRootCa(
-  context: RootCaVaultContext,
+  context: BaoContext,
   recoveryCertificate?: X509Certificate,
 ): Promise<X509Certificate | undefined> {
-  const config = resultData(await bao(context, 'read', 'pki/config/issuers'))
+  const config = resultData(await bao(context, 'read', issuerConfigPath))
   if (isId(config.default)) {
     const issuer = await readIssuer(context, config.default)
     return rootForComparison(issuer, recoveryCertificate)
@@ -83,9 +71,9 @@ export async function readActiveRootCa(
   if (config.default !== '') {
     throw new Error('OpenBao returned an invalid default PKI issuer.')
   }
-  const issuers = await listIds(context, 'pki/issuers')
+  const issuers = await listIds(context, issuersPath)
   if (issuers.length === 0) {
-    if (!recoveryCertificate && (await listIds(context, 'pki/keys')).length > 0) {
+    if (!recoveryCertificate && (await listIds(context, keysPath)).length > 0) {
       throw new Error('The OpenBao PKI mount contains keys without an issuer. Provide the matching recovery file before continuing.')
     }
     return undefined
@@ -101,7 +89,7 @@ export async function readActiveRootCa(
 }
 
 export async function activateRootCa(
-  context: RootCaVaultContext,
+  context: BaoContext,
   certificate: X509Certificate,
   privateKeyPem: Buffer,
   expectedActive?: X509Certificate,
@@ -124,7 +112,7 @@ export async function activateRootCa(
   ])
   let response: unknown
   try {
-    response = await bao(context, 'write', 'pki/issuers/import/bundle', ['pem_bundle=-'], bundle)
+    response = await bao(context, 'write', importIssuerPath, ['pem_bundle=-'], bundle)
   }
   finally {
     bundle.fill(0)
@@ -153,7 +141,7 @@ export async function activateRootCa(
   if (afterImport?.fingerprint256 !== expectedActive?.fingerprint256) {
     throw new Error('The active OpenBao root changed during import. Restart bootstrap before selecting an issuer.')
   }
-  await bao(context, 'write', 'pki/config/issuers', [`default=${issuerId}`])
+  await bao(context, 'write', issuerConfigPath, [`default=${issuerId}`])
   const active = await readActiveRootCa(context)
   if (active?.fingerprint256 !== certificate.fingerprint256) {
     throw new Error('OpenBao did not activate the expected root certificate.')

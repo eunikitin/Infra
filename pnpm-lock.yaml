@@ -186,6 +186,9 @@ importers:
       '@infra/env-openbao':
         specifier: workspace:*
         version: link:../../environment/openbao
+      '@infra/hosts':
+        specifier: workspace:*
+        version: link:../../packages/hosts
       '@infra/opentofu':
         specifier: workspace:*
         version: link:../../packages/opentofu
@@ -269,9 +272,9 @@ importers:
 
   infra/environment/openbao:
     dependencies:
-      '@infra/opentofu':
+      '@infra/service-openbao':
         specifier: workspace:*
-        version: link:../../packages/opentofu
+        version: link:../../services/openbao/automation
       proper-lockfile:
         specifier: ^4.1.2
         version: 4.1.2
@@ -421,6 +424,9 @@ importers:
       '@infra/core':
         specifier: workspace:*
         version: link:../../../packages/core
+      '@infra/service-openbao':
+        specifier: workspace:*
+        version: link:../../openbao/automation
     devDependencies:
       '@antfu/eslint-config':
         specifier: ^10.0.0

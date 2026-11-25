@@ -6,6 +6,7 @@ import process from 'node:process'
 import { parseEnv } from 'node:util'
 import { assertOpenBaoNamespaceAbsent, openBaoBaseStack } from '@infra/env-openbao'
 import { checkStackEncryption, initializeStack } from '@infra/opentofu'
+import { authentikCredentialsLocation } from '@infra/service-authentik'
 import { bootstrap as prepareNginx } from '@infra/service-nginx'
 import { checkConnection as openTofuCheckConnection, bootstrap as prepareOpenTofuState } from '@infra/service-opentofu-state'
 import { Argument, Option } from 'commander'
@@ -105,12 +106,21 @@ export function registerBootstrapCommand(program: Command): void {
 
         await configureOpenBaoPki(stackState, vaultToken, environmentRootCaPassphrase)
 
+        // Nginx
         await prepareNginx(context)
         await startComposeService(context, 'nginx', { reconcile: true })
         process.stdout.write('Nginx is ready at https://infra.lan/\n')
 
-        const authentikToken = await startAuthentik(context, vaultToken, getEnvironmentVariable('AUTHENTIK_BOOTSTRAP_EMAIL'))
-        process.stdout.write('Authentik is ready at https://authentik.lan/. Administrator credentials are stored in OpenBao at infra/kv/authentik.\n')
+        // Authentik
+        const authentikAdminEmail = await promptSecret({
+          message: 'Authentik admin email',
+          validate: value => Buffer.byteLength(value ?? '') < 16
+            ? 'Enter an admin email'
+            : undefined,
+        }, getEnvironmentVariable('AUTHENTIK_BOOTSTRAP_EMAIL'))
+
+        const authentikToken = await startAuthentik(context, vaultToken, authentikAdminEmail)
+        process.stdout.write(`Authentik is ready at https://authentik.lan/. Administrator credentials are stored in OpenBao at ${authentikCredentialsLocation}.\n`)
 
         if (authentik) {
           await initializeStack(authentikDaguStack, stackState)

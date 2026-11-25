@@ -25,6 +25,7 @@
     "@clack/prompts": "^1.9.0",
     "@infra/core": "workspace:*",
     "@infra/env-openbao": "workspace:*",
+    "@infra/hosts": "workspace:*",
     "@infra/opentofu": "workspace:*",
     "@infra/service-authentik": "workspace:*",
     "@infra/service-nginx": "workspace:*",

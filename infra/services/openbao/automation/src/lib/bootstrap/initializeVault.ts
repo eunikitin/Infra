@@ -4,8 +4,8 @@ import { once } from 'node:events'
 import { lstat, mkdir, open, readFile, unlink } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import process from 'node:process'
+import { runBao } from '../client/bao'
 import { keysFile } from '../openBaoPaths'
-import { baoExecArgs } from './baoExecArgs'
 import { getVaultSealStatus } from './unsealVault'
 
 export type VaultInitializationStatus = 'initialized' | 'already-initialized'
@@ -37,12 +37,6 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
     throw new Error('openbao bootstrap requires an absolute rootDir.')
   }
 
-  const dockerArgs = [
-    ...baoExecArgs(rootDir),
-    'operator',
-    'init',
-  ]
-
   const keysPath = join(rootDir, keysFile)
   const status = await getVaultSealStatus(rootDir)
   if (status.initialized) {
@@ -61,6 +55,7 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
   })
 
   let initAttempted = false
+  let initInterrupted = false
   let reservation: Stats | undefined
   try {
     if (process.platform === 'win32') {
@@ -78,12 +73,11 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
     }
 
     initAttempted = true
-    const child = spawn('docker', [...dockerArgs, '-format=json'], {
-      cwd: rootDir,
-      stdio: ['ignore', file.fd, 'ignore'],
-      windowsHide: true,
+    const { code } = await runBao({ rootDir, namespace: '' }, ['operator', 'init'], {
+      stdoutFileDescriptor: file.fd,
+      timeout: 120_000,
     })
-    const [code] = await once(child, 'close')
+    initInterrupted = code === null
     if (code !== 0) {
       throw new Error('OpenBao initialization command failed.')
     }
@@ -98,7 +92,8 @@ export async function initializeVault(rootDir: string): Promise<VaultInitializat
     await file.close()
   }
 
-  if (reservation?.size === 0 && (!initAttempted || await getVaultSealStatus(rootDir).then(status => !status.initialized, () => false))) {
+  // An interrupted client can leave initialization running on the server.
+  if (!initInterrupted && reservation?.size === 0 && (!initAttempted || await getVaultSealStatus(rootDir).then(status => !status.initialized, () => false))) {
     // Keep any file that replaced the original reservation during the attempt.
     const current = await lstat(keysPath).catch(() => undefined)
     if (current?.isFile() && current.size === 0 && current.dev === reservation.dev && current.ino === reservation.ino) {

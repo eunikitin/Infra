@@ -2,7 +2,6 @@ import type { Buffer } from 'node:buffer'
 import type { IncomingMessage } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { get } from 'node:https'
-import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -30,8 +29,8 @@ async function getCurrentUser(ca: Buffer, token: string): Promise<{ status?: num
   return { status, body: await text(response) }
 }
 
-export async function verifyAdminToken(rootDir: string, token: string): Promise<void> {
-  const ca = await readFile(join(rootDir, 'data/pki/trust/root_ca.crt'))
+export async function verifyAdminToken(rootCertificatePath: string, token: string): Promise<void> {
+  const ca = await readFile(rootCertificatePath)
   const deadline = performance.now() + 60_000
   let status: number | undefined
   do {

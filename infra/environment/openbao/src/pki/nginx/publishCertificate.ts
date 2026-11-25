@@ -1,14 +1,12 @@
-import type { RootCaVaultContext } from './rootCaVault'
+import type { BaoContext } from '@infra/service-openbao'
+import type { X509Certificate } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { createPrivateKey, X509Certificate } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { issueNginxCertificate } from './nginxCertificateAuthority'
-import { publishPkiFile } from './rootCaFiles'
-
-const renewalWindow = 10 * 24 * 60 * 60 * 1000
-const serverAuth = '1.3.6.1.5.5.7.3.1'
-const nginxTlsDirectory = 'data/pki/tls'
+import { nginxTlsGenerationPath, nginxTlsPath } from '../paths'
+import { publishPkiFile } from '../shared/publishPkiFile'
+import { issueNginxCertificate } from './issueCertificate'
+import { verifyCertificate } from './verifyCertificate'
 
 export interface NginxTlsResult {
   status: 'issued' | 'reused'
@@ -25,28 +23,6 @@ async function readOptionalFile(path: string): Promise<Buffer | undefined> {
     }
     throw error
   }
-}
-
-function verifyCertificate(
-  pem: string | Buffer,
-  keyPem: Buffer,
-  root: X509Certificate,
-  dnsNames: string[],
-): X509Certificate {
-  const certificate = new X509Certificate(pem)
-  const key = createPrivateKey(keyPem)
-  const now = Date.now()
-  const actualNames = certificate.subjectAltName?.split(', ').sort().join(',')
-  const expectedNames = dnsNames.map(name => `DNS:${name}`).sort().join(',')
-  if (certificate.ca || !certificate.checkIssued(root) || !certificate.verify(root.publicKey)
-    || !certificate.checkPrivateKey(key) || key.asymmetricKeyType !== 'ec'
-    || key.asymmetricKeyDetails?.namedCurve !== 'prime256v1'
-    || certificate.keyUsage?.length !== 1 || certificate.keyUsage[0] !== serverAuth
-    || certificate.validFromDate.getTime() > now || certificate.validToDate.getTime() - now < renewalWindow
-    || actualNames !== expectedNames) {
-    throw new Error('The nginx certificate failed CA, key, server usage, expiry or DNS SAN verification.')
-  }
-  return certificate
 }
 
 async function readCurrentCertificate(path: string, root: X509Certificate, dnsNames: string[]): Promise<X509Certificate | undefined> {
@@ -67,11 +43,11 @@ async function readCurrentCertificate(path: string, root: X509Certificate, dnsNa
 }
 
 export async function publishNginxTls(
-  context: RootCaVaultContext,
+  context: BaoContext,
   root: X509Certificate,
   dnsNames: string[],
 ): Promise<{ status: NginxTlsResult['status'], certificate: X509Certificate }> {
-  const path = join(context.rootDir, nginxTlsDirectory, 'nginx.pem')
+  const path = join(context.rootDir, nginxTlsPath)
   const current = await readCurrentCertificate(path, root, dnsNames)
   let certificate = current
   if (!certificate) {
@@ -104,7 +80,7 @@ export async function publishNginxTls(
 
 export async function publishNginxTlsGeneration(rootDir: string, certificate: X509Certificate): Promise<void> {
   // Derive the marker from the active PEM so retries repair an interrupted update.
-  const generationPath = join(rootDir, nginxTlsDirectory, 'generation')
+  const generationPath = join(rootDir, nginxTlsGenerationPath)
   const generation = `${certificate.fingerprint256.replaceAll(':', '').toLowerCase()}\n`
   if ((await readOptionalFile(generationPath))?.toString() !== generation) {
     await publishPkiFile(generationPath, generation, 'public')
