@@ -2,14 +2,13 @@
 # infra/kv/litellm/providers/<name> is the upstream API key.
 provider_credentials = {}
 
-# The map keys are model aliases used by LiteLLM clients. Set provider and
-# model for each alias. Set credential to a name in provider_credentials
-# if the upstream requires an API key.
-models = {}
+# Set credential to a name in provider_credentials when the upstream
+# requires a gateway-managed API key.
+models = {
+  "gpt-6-luna" = {
+    provider = "chatgpt"
+    model    = "gpt-6-luna"
+  }
+}
 
-# The map keys are consumer names. Before adding a consumer, provision a
-# random sk- key as value in infra/kv/litellm/keys/<consumer> in OpenBao.
-# Set secret_version to the selected KV version, models to the permitted model
-# aliases, and max_budget (USD), budget_duration (for example 30d), rpm_limit
-# and tpm_limit to the agreed limits.
-virtual_keys = {}
+# Consumer model access, secret versions and limits are in keys.auto.tfvars.json.

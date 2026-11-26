@@ -2,6 +2,7 @@ import type { InfraService } from '@infra/core'
 import { bootstrap } from './operations/bootstrap'
 
 export { getLiteLlmCredentials } from './lib/credentials'
+export { ensureLiteLlmVirtualKeySecrets } from './lib/virtualKeySecrets'
 export type { LiteLlmBootstrapResult } from './operations/bootstrap'
 export { bootstrap }
 

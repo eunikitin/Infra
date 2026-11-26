@@ -168,24 +168,24 @@ export async function initializeStack(stack: OpenTofuStack, options: OpenTofuSta
   }
 }
 
-export async function checkStackEncryption(
+async function readStackResourceList(
   stack: OpenTofuStack,
   options: OpenTofuStateOptions,
-): Promise<OpenTofuStateEncryptionResult> {
+): Promise<string | undefined> {
   await initializedRuntime(stack, options.rootDir)
   const invocation = makeInvocation(stack, options, {
     command: 'state',
     args: ['list', '-json'],
   })
   try {
-    await executeFile('docker', invocation.args, invocation.options)
-    return 'verified'
+    const { stdout } = await executeFile('docker', invocation.args, invocation.options)
+    return stdout
   }
   catch (error) {
     if (error instanceof Error && 'stdout' in error && typeof error.stdout === 'string') {
       const result = stateListFailure(error.stdout)
       if (result === 'empty') {
-        return result
+        return undefined
       }
       if (result === 'decryption-failed') {
         throw new Error(`OpenTofu could not decrypt the stored state for ${stack.configDir}. Check the encryption passphrase.`)
@@ -193,6 +193,44 @@ export async function checkStackEncryption(
     }
     throw new Error(`OpenTofu could not read the state for ${stack.configDir}. Check the initialized stack and its PostgreSQL connection.`)
   }
+}
+
+export async function checkStackEncryption(
+  stack: OpenTofuStack,
+  options: OpenTofuStateOptions,
+): Promise<OpenTofuStateEncryptionResult> {
+  const stdout = await readStackResourceList(stack, options)
+  return stdout === undefined
+    ? 'empty'
+    : 'verified'
+}
+
+export async function listStackResourceAddresses(
+  stack: OpenTofuStack,
+  options: OpenTofuStateOptions,
+): Promise<readonly string[] | undefined> {
+  const stdout = await readStackResourceList(stack, options)
+  if (stdout === undefined) {
+    return undefined
+  }
+
+  const addresses: string[] = []
+  try {
+    for (const line of stdout.trim().split(/\r?\n/).filter(Boolean)) {
+      const event = JSON.parse(line) as { 'type'?: string, '@message'?: unknown }
+      if (event.type === 'resource_address') {
+        const address = event['@message']
+        if (typeof address !== 'string' || address === '') {
+          throw new TypeError('OpenTofu returned an invalid resource address.')
+        }
+        addresses.push(address)
+      }
+    }
+  }
+  catch {
+    throw new Error(`OpenTofu returned an invalid resource list for ${stack.configDir}.`)
+  }
+  return addresses
 }
 
 export async function planStack(

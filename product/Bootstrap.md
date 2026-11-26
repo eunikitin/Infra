@@ -98,19 +98,21 @@ Bootstrap берёт секреты LiteLLM из OpenBao. Пароль PostgreSQ
 
 ### [x] Настраиваем сетевую изоляцию и доступ через Nginx
 
-Адрес `https://litellm.lan` обслуживает Nginx. PostgreSQL доступен только LiteLLM в отдельной внутренней сети. Прокси общается с Nginx по внутренней сети и обращается к провайдерам по отдельной исходящей сети. Порты PostgreSQL и LiteLLM на хосте не опубликованы. [Compose](../infra/compose/services/litellm.yaml) · [Маршрут Nginx](../infra/environment/nginx/conf.d/services.conf)
+Адрес `https://litellm.lan` обслуживает Nginx. PostgreSQL доступен только LiteLLM в отдельной внутренней сети. Прокси общается с Nginx по внутренней сети и обращается к провайдерам по отдельной исходящей сети. Порты PostgreSQL и LiteLLM на хосте не опубликованы. Текущий стенд публикует Nginx на loopback. Для отдельной машины исполнителя нужен доступный по доверенной сети HTTPS-вход к виртуальному хосту LiteLLM и доверие к его сертификату. [Compose](../infra/compose/services/litellm.yaml) · [Маршрут Nginx](../infra/environment/nginx/conf.d/services.conf)
 
 ### [x] Настраиваем авторизацию через Authentik
 
-OpenTofu создаёт в Authentik конфиденциальный OIDC-клиент для LiteLLM и разрешает вход участникам группы `authentik Admins`. LiteLLM сопоставляет её с ролью `proxy_admin`. Вход в UI использует Authorization Code с PKCE, машинные клиенты передают свой виртуальный ключ в `Authorization: Bearer`. [Стек Authentik](../infra/environment/authentik/stacks/litellm/)
+OpenTofu создаёт в Authentik конфиденциальный OIDC-клиент для LiteLLM и разрешает вход участникам группы `authentik Admins`. LiteLLM сопоставляет её с ролью `proxy_admin`. Вход в UI использует Authorization Code с PKCE. Клиенты API обычно передают виртуальный ключ в `Authorization: Bearer`. В режиме Codex passthrough клиент передаёт в `Authorization` свою сессию ChatGPT, а в `x-litellm-api-key` — виртуальный ключ шлюза. Сессией ChatGPT управляет клиент. [Стек Authentik](../infra/environment/authentik/stacks/litellm/)
 
-### [ ] Настраиваем управление моделями через OpenTofu
+### [x] Настраиваем управление моделями через OpenTofu
 
-Источник конфигурации моделей — параметр `models` в стеке OpenTofu. OpenTofu загружает ключи провайдеров из указанных версий KV в OpenBao и записывает их в LiteLLM через write-only поле. Стек готов, список моделей пока пуст. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars)
+Параметр `models` в стеке OpenTofu задаёт модели и их провайдеров. Для провайдеров с API-ключами OpenTofu читает указанные версии KV в OpenBao и передаёт ключи LiteLLM через write-only поле. После изменения моделей или списка потребителей `infra bootstrap litellm` применяет стек шлюза на действующей установке. [Конфигурация моделей](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars)
 
-### [ ] Настраиваем виртуальные API-ключи
+### [x] Настраиваем виртуальные API-ключи
 
-Для каждого потребителя задаём модели, бюджет в USD, период бюджета, лимиты запросов и токенов в минуту. Ключ потребителя хранится в OpenBao и передаётся в LiteLLM через write-only поле. Master key используется для административных операций. Выпуск ключей ждёт списка потребителей и их лимитов. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars)
+Конфигурация `virtual_keys` задаёт имя каждого потребителя, версию секрета, разрешённые модели и лимиты. Bootstrap создаёт первую версию секрета для нового потребителя в `infra/kv/litellm/keys/<consumer>`. Для уже зарегистрированного ключа при потере секрета восстанавливают указанную версию OpenBao. OpenTofu читает её через ephemeral-ресурс и передаёт в LiteLLM через write-only поле. [Конфигурация ключей](../infra/environment/litellm/stacks/gateway/keys.auto.tfvars.json)
+
+Выдача ключа выполняется отдельно от настройки шлюза. Уполномоченный оператор получает из OpenBao указанную версию ключа конкретного потребителя и передаёт по защищённому каналу только этот виртуальный ключ. Административный токен OpenBao и master key LiteLLM используются на стороне инфраструктуры.
 
 ## 7. Kopia
 
