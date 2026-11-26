@@ -20,6 +20,9 @@ export async function applyApprovedStackPlan(
     return false
   }
 
+  if (!process.stdin.isTTY || !process.stderr.isTTY) {
+    throw new Error(`Applying the saved ${name} plan requires an interactive terminal.`)
+  }
   const approved = await confirm({
     message: `Apply the saved ${name} plan?`,
     initialValue: false,

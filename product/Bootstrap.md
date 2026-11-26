@@ -266,17 +266,17 @@ Bootstrap получает пароли хранилищ и ключи прил�
 
 `infra bootstrap` и `infra bootstrap langfuse` запускают зависимости, web и worker через Docker Compose и ждут успешных health checks всех шести контейнеров. Web проверяет доступность PostgreSQL, worker проверяет PostgreSQL, Valkey и активность обработчиков очередей. Повторный запуск с той же конфигурацией использует существующие контейнеры, тома и runtime-секреты. [Реализация](../infra/automation/bootstrap/src/startLangfuse.ts) · [Health checks](https://langfuse.com/self-hosting/configuration/health-readiness-endpoints)
 
-### [ ] Настраиваем сетевую изоляцию и авторизацию через Authentik
+### [x] Настраиваем сетевую изоляцию и авторизацию через Authentik
 
-- Публикуем `https://langfuse.lan` через Nginx, добавляем запись hosts и сертификат по действующей схеме инфраструктуры.
-- Не публикуем порты внутренних хранилищ на хосте.
-- Настраиваем штатный OIDC-вход через Authentik с доступом для группы `authentik Admins`.
-- Инициализируем секрет клиента в `infra/kv/langfuse/oidc` при подключении Authentik и повторно используем существующую запись OpenBao.
-- Декларативно управляем OIDC-клиентом и проектом Langfuse через поддерживаемые API и OpenTofu. Машинный доступ к ingestion API использует отдельные ключи и не зависит от браузерного входа.
+Nginx публикует `https://langfuse.lan` с существующей записью hosts и сертификатом Infra. Nginx и LiteLLM подключаются к web по внутренней сети `langfuse-web`. Worker и хранилища находятся в `langfuse-backend`. [Маршрут Nginx](../infra/environment/nginx/conf.d/services.conf) · [Compose](../infra/compose/services/langfuse.yaml)
+
+Langfuse принимает браузерный вход через штатный OIDC. OpenTofu настраивает приложение, конфиденциальный клиент со строгим callback и привязку к `authentik Admins`. Bootstrap повторно использует секрет из `infra/kv/langfuse/oidc`, а OpenTofu передаёт его Authentik через write-only поле. [Стек Authentik](../infra/environment/authentik/stacks/langfuse/) · [OIDC Langfuse](https://langfuse.com/self-hosting/security/authentication-and-sso#authentik)
+
+Штатная headless-инициализация Langfuse OSS создаёт организацию `infra` и проект `litellm`. При первом входе администраторы Authentik получают роль `ADMIN` в организации. Ingestion API принимает проектные ключи напрямую. API управления организациями, проектами и ключами требует Enterprise. [Headless initialization](https://langfuse.com/self-hosting/administration/headless-initialization) · [Management API](https://langfuse.com/self-hosting/administration/instance-management-api)
 
 ### [ ] Настраиваем экспорт телеметрии LiteLLM в Langfuse
 
-- Инициализируем ключи ingestion API в `infra/kv/langfuse/litellm` при подключении LiteLLM и повторно используем существующую запись OpenBao. Декларативно управляем ключами через поддерживаемые API и OpenTofu.
+- Инициализируем ключи ingestion API в `infra/kv/langfuse/litellm` при подключении LiteLLM и повторно используем существующую запись OpenBao. Langfuse регистрирует эту пару в проекте через штатную headless-инициализацию.
 - Используем штатную интеграцию OpenTelemetry v2 с экспортом в Langfuse. Проверяем параметры конфигурации на установленной версии LiteLLM. [Интеграция LiteLLM](https://docs.litellm.ai/docs/observability/langfuse_integration)
 - Логируем содержимое запросов и ответов Responses API, результаты вызовов, ошибки и задержки. Не передаём OAuth-токены, API-ключи, заголовки авторизации и другие инфраструктурные секреты.
 - Сохраняем идентификатор запроса для сопоставления трассировки с журналом LiteLLM и идентификатор сессии, если клиент его передаёт.
@@ -284,6 +284,8 @@ Bootstrap получает пароли хранилищ и ключи прил�
 - Фиксируем запрошенный и фактически применённый Reasoning Effort, входные, кешированные, выходные и reasoning-токены, время до первого токена и расчётную стоимость. Не суммируем повторно подкатегории токенов.
 - Фиксируем повторные попытки, ошибки отдельных deployments и переключение источников в рамках одного запроса.
 - Сначала проверяем штатный экспорт. Недостающие данные добавляем только после подтверждения пробелов, через поддерживаемые механизмы расширения LiteLLM, единообразно для всех источников и провайдеров. Не изменяем архитектуру маршрутизации.
+
+`infra bootstrap litellm` включает `langfuse_otel` с OpenTelemetry v2 и отправляет наблюдения вызовов моделей по внутренней сети. Режим `llm_only` исключает HTTP-спаны, в которых могут оказаться секреты из query string. Потоковый `/v1/responses` с ключом Paseo подтвердил вход, выход, ID вызова и сессии, модель, провайдера, потребителя, токены, стоимость и время до первого токена. Для приёмки остаются имя и ID deployment, источник, запрошенный и применённый Reasoning Effort и история попыток с переключениями. [Конфигурация LiteLLM](../infra/environment/litellm/config.yaml) · [Compose](../infra/compose/services/litellm.yaml)
 
 ### [ ] Проверяем интеграцию на реальных запросах из Paseo
 

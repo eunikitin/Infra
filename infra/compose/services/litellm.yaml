@@ -40,6 +40,13 @@ services:
       LITELLM_SALT_KEY: "${INFRA_LITELLM_SALT_KEY:-}"
       # The upstream OAuth refresh warning can include a partial token response.
       LITELLM_LOG: ERROR
+      LITELLM_OTEL_V2: "true"
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: span_only
+      # The HTTP span can contain URL query credentials.
+      LITELLM_OTEL_LANGFUSE_SPAN_SCOPE: llm_only
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: "${INFRA_LANGFUSE_PROJECT_PUBLIC_KEY:-}"
+      LANGFUSE_SECRET_KEY: "${INFRA_LANGFUSE_PROJECT_SECRET_KEY:-}"
       UI_USERNAME: "${INFRA_LITELLM_UI_USERNAME:-}"
       UI_PASSWORD: "${INFRA_LITELLM_UI_PASSWORD:-}"
       PROXY_BASE_URL: https://litellm.lan
@@ -61,6 +68,7 @@ services:
     expose:
       - "4000"
     networks:
+      langfuse-web: {}
       litellm-backend: {}
       litellm-web: {}
       litellm-egress:

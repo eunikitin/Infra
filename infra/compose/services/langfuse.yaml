@@ -2,8 +2,8 @@
 services:
   langfuse-web:
     extends:
-      file: ../includes/logging.yaml
-      service: logging
+      file: ../includes/cert.yaml
+      service: cert
     image: docker.langfuse.com/langfuse/langfuse:4.88.0@sha256:272161cfd9e46934c693fbcd9ef160b1b7499a38bc4f836fac78cfa77eb46ccc
     profiles: [langfuse]
     restart: unless-stopped
@@ -20,6 +20,18 @@ services:
         LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: "${INFRA_LANGFUSE_S3_SECRET_ACCESS_KEY:-}"
         LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: "${INFRA_LANGFUSE_S3_SECRET_ACCESS_KEY:-}"
       NEXTAUTH_SECRET: "${INFRA_LANGFUSE_NEXTAUTH_SECRET:-}"
+      AUTH_DISABLE_USERNAME_PASSWORD: "true"
+      AUTH_AUTHENTIK_ISSUER: https://authentik.lan/application/o/langfuse
+      AUTH_AUTHENTIK_CLIENT_ID: langfuse
+      AUTH_AUTHENTIK_CLIENT_SECRET: "${INFRA_LANGFUSE_OIDC_CLIENT_SECRET:-}"
+      LANGFUSE_INIT_ORG_ID: &langfuse-org-id infra
+      LANGFUSE_INIT_ORG_NAME: Infra
+      LANGFUSE_DEFAULT_ORG_ID: *langfuse-org-id
+      LANGFUSE_DEFAULT_ORG_ROLE: ADMIN
+      LANGFUSE_INIT_PROJECT_ID: litellm
+      LANGFUSE_INIT_PROJECT_NAME: LiteLLM
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: "${INFRA_LANGFUSE_PROJECT_PUBLIC_KEY:-}"
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: "${INFRA_LANGFUSE_PROJECT_SECRET_KEY:-}"
     depends_on:
       langfuse-postgres:
         condition: service_healthy
@@ -29,7 +41,7 @@ services:
         condition: service_healthy
       langfuse-s3:
         condition: service_healthy
-    networks: [langfuse-backend]
+    networks: [langfuse-backend, langfuse-web]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/public/health?failIfDatabaseUnavailable=true"]
       interval: 10s

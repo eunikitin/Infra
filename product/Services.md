@@ -36,7 +36,7 @@
 | 3 | [SpecForge](https://github.com/Monotoba/specforge#web-ui) | [specforge.lan](http://specforge.lan) | Браузерный клиент к локальному daemon; планируется собственный Dockerfile и тестовый проект. | Запланирован |
 | 3 | [SpecWeave](https://github.com/anton-abyzov/specweave) | [specweave.lan](http://specweave.lan) | Dashboard проекта; требуется подготовленный пример и упаковка CLI/dashboard в контейнер. | Запланирован |
 | 4 | [LiteLLM Proxy](https://docs.litellm.ai/docs/proxy/ui) | [litellm.lan/ui](http://litellm.lan/ui) | Модели, виртуальные ключи, использование и MCP Gateway; добавлен отдельный PostgreSQL. [Конфигурация и первый вход](../infra/services/litellm/README.md). | Запущен; health, вход и API проверены; реальные модели/MCP не подключены |
-| 4 | [Langfuse](https://langfuse.com/self-hosting/deployment/docker-compose) | [langfuse.lan](http://langfuse.lan) | Трассы LLM, промпты, оценки и датасеты. | Запланирован |
+| 4 | [Langfuse](https://langfuse.com/self-hosting/deployment/docker-compose) | [langfuse.lan](https://langfuse.lan) | Трассы LLM, промпты, оценки и датасеты. | Запущен, вход через Authentik, принимает трассы LiteLLM |
 | 4 | [Arize Phoenix](https://arize.com/docs/phoenix/self-hosting/deployment-options/docker) | [phoenix.lan](http://phoenix.lan) | Трассы, оценки и эксперименты. | Запланирован |
 | 4 | [Promptfoo](https://www.promptfoo.dev/docs/usage/self-hosting/) | [promptfoo.lan](http://promptfoo.lan) | Просмотр и сравнение результатов оценок; для содержательного UI нужен пример результатов. | Запланирован |
 | 5 | [Grafana](https://grafana.com/docs/grafana/latest/introduction/) | [grafana.lan](http://grafana.lan) | Дашборды и просмотр телеметрии. | Запланирован |

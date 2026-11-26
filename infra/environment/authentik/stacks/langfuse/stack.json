@@ -1,0 +1,5 @@
+{
+  "configDir": "infra/environment/authentik/stacks/langfuse",
+  "dataDir": "data/iac/authentik/langfuse",
+  "networks": ["authentik-web"]
+}

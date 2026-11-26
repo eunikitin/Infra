@@ -17,6 +17,9 @@ export async function promptSecret(options: Parameters<typeof password>[0], envi
     return environmentValue
   }
 
+  if (!process.stdin.isTTY || !process.stderr.isTTY) {
+    throw new Error(`${options.message} requires an interactive terminal or a configured value.`)
+  }
   const value = await password({ ...options, output: process.stderr })
   if (isCancel(value)) {
     throw new BootstrapCancelledError()

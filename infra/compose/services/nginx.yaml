@@ -23,6 +23,8 @@ services:
           - litellm.lan
       dagu-backend:
         aliases: [dagu.lan]
+      langfuse-web:
+        aliases: [langfuse.lan, authentik.lan]
       litellm-web:
         aliases: [litellm.lan, authentik.lan]
       authentik-web:
@@ -34,7 +36,7 @@ services:
       vault-web:
         aliases: [vault.lan]
       verification:
-        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, litellm.lan, nginx.lan, infra.lan]
+        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, litellm.lan, langfuse.lan, nginx.lan, infra.lan]
     volumes:
       - type: bind
         source: ../../../data/pki/tls

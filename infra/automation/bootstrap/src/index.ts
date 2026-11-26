@@ -30,7 +30,7 @@ export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
     .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu, LiteLLM and Langfuse')
-    .addArgument(new Argument('[stack]', 'Configure PKI, configure LiteLLM, or start Langfuse').choices(['pki', 'litellm', 'langfuse']))
+    .addArgument(new Argument('[stack]', 'Configure PKI, LiteLLM, or Langfuse').choices(['pki', 'litellm', 'langfuse']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .addOption(new Option('--reauthorize <account>', 'Sign in again to one ChatGPT account with bootstrap litellm'))
     .action(async (stack: 'pki' | 'litellm' | 'langfuse' | undefined, { root, reauthorize }: { root?: string, reauthorize?: string }) => {
@@ -55,11 +55,6 @@ export function registerBootstrapCommand(program: Command): void {
         const environmentRootCaPassphrase = getEnvironmentVariable('ROOT_CA_PASSPHRASE')
         const context = { rootDir }
 
-        if (stack === 'langfuse') {
-          await startLangfuse(context, environmentVaultToken)
-          return
-        }
-
         // OpenTofu
         const postgresPassword = await promptSecret({
           message: 'OpenTofu database password',
@@ -75,6 +70,13 @@ export function registerBootstrapCommand(program: Command): void {
         }, getEnvironmentVariable('OPEN_TOFU_ENCRYPTION_PASSPHRASE'))
 
         const stackState = { rootDir, postgresPassword, stateEncryptionPassphrase }
+        if (stack === 'langfuse') {
+          const vaultToken = await getOpenTofuApiToken(environmentVaultToken, 'OpenBao')
+          await startLangfuse(stackState, vaultToken, {
+            authentikToken: getEnvironmentVariable('AUTHENTIK_TOKEN'),
+          })
+          return
+        }
         if (stack === 'pki') {
           const vaultToken = await getOpenTofuApiToken(environmentVaultToken, 'OpenBao')
           await configureOpenBaoPki(stackState, vaultToken, environmentRootCaPassphrase)
@@ -149,8 +151,6 @@ export function registerBootstrapCommand(program: Command): void {
         // LiteLLM
         await configureLiteLlmGateway(stackState, vaultToken, { authentikToken: token })
         process.stdout.write('LiteLLM is ready at https://litellm.lan/ui/.\n')
-
-        await startLangfuse(context, vaultToken)
       }
       catch (error) {
         if (!(error instanceof BootstrapCancelledError)) {

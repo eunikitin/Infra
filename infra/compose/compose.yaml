@@ -67,6 +67,8 @@ networks:
     internal: true
   langfuse-backend:
     internal: true
+  langfuse-web:
+    internal: true
   litellm-backend:
     internal: true
   litellm-web:
