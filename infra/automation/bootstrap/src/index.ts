@@ -21,6 +21,7 @@ import { getOpenTofuApiToken } from './helpers/getOpenTofuApiToken'
 import { promptSecret } from './helpers/promptSecret'
 import { startComposeService } from './helpers/startComposeService'
 import { startAuthentik } from './startAuthentik'
+import { startLangfuse } from './startLangfuse'
 import { configureLiteLlmGateway } from './startLiteLlm'
 import { startOpenBao } from './startOpenBao'
 import { verifyDaguGateway } from './verifyDaguGateway'
@@ -28,15 +29,15 @@ import { verifyDaguGateway } from './verifyDaguGateway'
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu and LiteLLM')
-    .addArgument(new Argument('[stack]', 'Configure PKI or the gateway on an existing LiteLLM installation').choices(['pki', 'litellm']))
+    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu, LiteLLM and Langfuse')
+    .addArgument(new Argument('[stack]', 'Configure PKI, configure LiteLLM, or start Langfuse').choices(['pki', 'litellm', 'langfuse']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .addOption(new Option('--reauthorize <account>', 'Sign in again to one ChatGPT account with bootstrap litellm'))
-    .action(async (stack: 'pki' | 'litellm' | undefined, { root, reauthorize }: { root?: string, reauthorize?: string }) => {
+    .action(async (stack: 'pki' | 'litellm' | 'langfuse' | undefined, { root, reauthorize }: { root?: string, reauthorize?: string }) => {
       if (reauthorize !== undefined && stack !== 'litellm') {
         throw new Error('--reauthorize requires infra bootstrap litellm.')
       }
-      if (!process.stdin.isTTY || !process.stderr.isTTY) {
+      if (stack !== 'langfuse' && (!process.stdin.isTTY || !process.stderr.isTTY)) {
         throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
       }
 
@@ -52,6 +53,12 @@ export function registerBootstrapCommand(program: Command): void {
         const getEnvironmentVariable = (name: string): string | undefined => process.env[name] ?? fileEnvironment[name]
         const environmentVaultToken = getEnvironmentVariable('OPENBAO_ROOT_TOKEN')?.trim() || getEnvironmentVariable('VAULT_TOKEN')
         const environmentRootCaPassphrase = getEnvironmentVariable('ROOT_CA_PASSPHRASE')
+        const context = { rootDir }
+
+        if (stack === 'langfuse') {
+          await startLangfuse(context, environmentVaultToken)
+          return
+        }
 
         // OpenTofu
         const postgresPassword = await promptSecret({
@@ -67,7 +74,6 @@ export function registerBootstrapCommand(program: Command): void {
             : undefined,
         }, getEnvironmentVariable('OPEN_TOFU_ENCRYPTION_PASSPHRASE'))
 
-        const context = { rootDir }
         const stackState = { rootDir, postgresPassword, stateEncryptionPassphrase }
         if (stack === 'pki') {
           const vaultToken = await getOpenTofuApiToken(environmentVaultToken, 'OpenBao')
@@ -143,6 +149,8 @@ export function registerBootstrapCommand(program: Command): void {
         // LiteLLM
         await configureLiteLlmGateway(stackState, vaultToken, { authentikToken: token })
         process.stdout.write('LiteLLM is ready at https://litellm.lan/ui/.\n')
+
+        await startLangfuse(context, vaultToken)
       }
       catch (error) {
         if (!(error instanceof BootstrapCancelledError)) {

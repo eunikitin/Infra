@@ -29,6 +29,7 @@
     "@infra/opentofu": "workspace:*",
     "@infra/service-authentik": "workspace:*",
     "@infra/service-dagu": "workspace:*",
+    "@infra/service-langfuse": "workspace:*",
     "@infra/service-litellm": "workspace:*",
     "@infra/service-nginx": "workspace:*",
     "@infra/service-openbao": "workspace:*",

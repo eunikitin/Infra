@@ -15,6 +15,7 @@ export default defineConfig({
       '@infra/operation-runner',
       '@infra/service-authentik',
       '@infra/service-dagu',
+      '@infra/service-langfuse',
       '@infra/service-nginx',
       '@infra/service-openbao',
       '@infra/service-opentofu-state',

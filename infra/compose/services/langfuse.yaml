@@ -1,0 +1,156 @@
+# Paths are relative to this file.
+services:
+  langfuse-web:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: docker.langfuse.com/langfuse/langfuse:4.88.0@sha256:272161cfd9e46934c693fbcd9ef160b1b7499a38bc4f836fac78cfa77eb46ccc
+    profiles: [langfuse]
+    restart: unless-stopped
+    # Langfuse web waits 110 seconds before closing its database connections.
+    stop_grace_period: 2m
+    env_file: ../../environment/langfuse/runtime.env
+    environment:
+      <<: &langfuse-secrets
+        DATABASE_URL: "${INFRA_LANGFUSE_DATABASE_URL:-}"
+        SALT: "${INFRA_LANGFUSE_SALT:-}"
+        ENCRYPTION_KEY: "${INFRA_LANGFUSE_ENCRYPTION_KEY:-}"
+        CLICKHOUSE_PASSWORD: "${INFRA_LANGFUSE_CLICKHOUSE_PASSWORD:-}"
+        REDIS_AUTH: "${INFRA_LANGFUSE_VALKEY_PASSWORD:-}"
+        LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: "${INFRA_LANGFUSE_S3_SECRET_ACCESS_KEY:-}"
+        LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: "${INFRA_LANGFUSE_S3_SECRET_ACCESS_KEY:-}"
+      NEXTAUTH_SECRET: "${INFRA_LANGFUSE_NEXTAUTH_SECRET:-}"
+    depends_on:
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+      langfuse-valkey:
+        condition: service_healthy
+      langfuse-s3:
+        condition: service_healthy
+    networks: [langfuse-backend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/public/health?failIfDatabaseUnavailable=true"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  langfuse-worker:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.88.0@sha256:952869378c3fbb322be31d3aeec85034125ff02e3ab26fbb30b3c38d4b25a944
+    profiles: [langfuse]
+    restart: unless-stopped
+    stop_grace_period: 90s
+    env_file: ../../environment/langfuse/runtime.env
+    environment: *langfuse-secrets
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+    networks: [langfuse-backend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3030/api/health?failIfQueueConsumptionStuck=true&failIfEventPropagationStuck=true"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  langfuse-postgres:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    profiles: [langfuse]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_DB: langfuse
+      POSTGRES_PASSWORD: "${INFRA_LANGFUSE_POSTGRES_PASSWORD:-}"
+    volumes:
+      - langfuse-postgres:/var/lib/postgresql/data
+    networks: [langfuse-backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "langfuse", "-d", "langfuse"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  langfuse-clickhouse:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: clickhouse/clickhouse-server:26.3.62.3@sha256:de3e47c64078aa196dae2349e048fc98ba81947f651f5c20e06e46baea8ae40a
+    profiles: [langfuse]
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: "${INFRA_LANGFUSE_CLICKHOUSE_PASSWORD:-}"
+    volumes:
+      - langfuse-clickhouse:/var/lib/clickhouse
+    networks: [langfuse-backend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  langfuse-valkey:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: valkey/valkey:8.1.12-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+    profiles: [langfuse]
+    restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - 'exec docker-entrypoint.sh valkey-server /etc/valkey/valkey.conf --requirepass "$${REDISCLI_AUTH:?}"'
+    environment:
+      REDISCLI_AUTH: "${INFRA_LANGFUSE_VALKEY_PASSWORD:-}"
+    volumes:
+      - langfuse-valkey:/data
+      - type: bind
+        source: ../../environment/langfuse/valkey.conf
+        target: /etc/valkey/valkey.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [langfuse-backend]
+    healthcheck:
+      test: ["CMD-SHELL", '[ "$$(valkey-cli ping)" = PONG ]']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  langfuse-s3:
+    extends:
+      file: ../includes/logging.yaml
+      service: logging
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    profiles: [langfuse]
+    restart: unless-stopped
+    command: ["mini", "-dir=/data", "-bucket=langfuse", "-master.telemetry=false"]
+    environment:
+      AWS_ACCESS_KEY_ID: langfuse
+      AWS_SECRET_ACCESS_KEY: "${INFRA_LANGFUSE_S3_SECRET_ACCESS_KEY:-}"
+    volumes:
+      - langfuse-s3:/data
+    networks: [langfuse-backend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  langfuse-postgres:
+  langfuse-clickhouse:
+  langfuse-valkey:
+  langfuse-s3:

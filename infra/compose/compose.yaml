@@ -5,6 +5,7 @@ include:
   - ./services/nginx.yaml
   - ./services/dagu.yaml
   - ./services/litellm.yaml
+  - ./services/langfuse.yaml
   - ./services/authentik.yaml
   - ./services/infisical.yaml
   - ./services/openbao.yaml
@@ -63,6 +64,8 @@ services:
 
 networks:
   dagu-backend:
+    internal: true
+  langfuse-backend:
     internal: true
   litellm-backend:
     internal: true
