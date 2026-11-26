@@ -21,7 +21,7 @@ export interface OpenTofuStateOptions {
 
 export type OpenTofuStateEncryptionResult = 'verified' | 'empty'
 
-type OpenTofuCommand = 'init' | 'plan' | 'apply' | 'state'
+type OpenTofuCommand = 'init' | 'plan' | 'apply' | 'state' | 'output'
 
 interface OpenTofuRun {
   command: OpenTofuCommand
@@ -79,7 +79,7 @@ function makeInvocation(stack: OpenTofuStack, options: OpenTofuStateOptions, run
     `${stackDirectory}:/workspace:ro`,
   ]
 
-  if (command === 'state') {
+  if (command === 'state' || command === 'output') {
     dockerArguments.push('--volume', `${dataDirectory}:/runtime:ro`)
     Object.assign(environment, {
       PG_SKIP_SCHEMA_CREATION: 'true',
@@ -231,6 +231,28 @@ export async function listStackResourceAddresses(
     throw new Error(`OpenTofu returned an invalid resource list for ${stack.configDir}.`)
   }
   return addresses
+}
+
+export async function readStackOutput(
+  stack: OpenTofuStack,
+  options: OpenTofuStateOptions,
+  name: string,
+): Promise<unknown> {
+  if (!/^[A-Z_][\w-]*$/i.test(name)) {
+    throw new Error('OpenTofu requires a valid output name.')
+  }
+  await initializedRuntime(stack, options.rootDir)
+  const invocation = makeInvocation(stack, options, {
+    command: 'output',
+    args: ['-json', name],
+  })
+  try {
+    const { stdout } = await executeFile('docker', invocation.args, invocation.options)
+    return JSON.parse(stdout) as unknown
+  }
+  catch {
+    throw new Error(`OpenTofu could not read output ${name} for ${stack.configDir}.`)
+  }
 }
 
 export async function planStack(

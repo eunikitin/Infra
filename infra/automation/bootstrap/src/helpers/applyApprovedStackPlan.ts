@@ -10,6 +10,7 @@ export async function applyApprovedStackPlan(
   state: OpenTofuStateOptions,
   providerEnv: Record<string, string>,
   variables: Record<string, string> = {},
+  beforeApply?: () => Promise<void>,
 ): Promise<boolean> {
   const planPath = await planStack(stack, state, {
     ...providerEnv,
@@ -28,6 +29,7 @@ export async function applyApprovedStackPlan(
     throw new BootstrapCancelledError()
   }
 
+  await beforeApply?.()
   await applyStack(stack, state, providerEnv, planPath)
   if (await checkStackEncryption(stack, state) !== 'verified') {
     throw new Error(`The ${name} plan was applied, but its encrypted state could not be verified.`)

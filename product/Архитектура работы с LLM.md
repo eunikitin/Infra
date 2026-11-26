@@ -6,11 +6,15 @@ flowchart TB
         Dagu["Dagu<br/>Оркестрация задач"]
         Nginx["Nginx / HTTPS"]
         LiteLLM["LiteLLM<br/>Модели, ключи, лимиты, телеметрия"]
+        Luna["Публичная модель gpt-6-luna"]
         OpenBao["OpenBao<br/>Секреты"]
         OpenTofu["OpenTofu<br/>Декларативная конфигурация"]
         DB[(PostgreSQL)]
+        Auth[("Том OAuth<br/>Отдельная сессия на аккаунт")]
         Nginx --> LiteLLM
+        LiteLLM --> Luna
         LiteLLM --> DB
+        LiteLLM --> Auth
         OpenTofu -->|Настройка моделей и ключей| LiteLLM
         OpenBao -->|Секреты для настройки| OpenTofu
     end
@@ -24,14 +28,16 @@ flowchart TB
     end
 
     subgraph Providers["Внешние провайдеры ИИ"]
-        ChatGPT["ChatGPT Plus / Pro"]
+        Plus["ChatGPT Plus"]
+        Pro["ChatGPT Pro"]
         API["Другие LLM API"]
     end
 
     User[Пользователь] -->|Ручные сессии| Paseo
     Dagu -.->|Провайдер, модель, reasoning, cwd, промпт| Paseo
     Paseo -.->|ID сессии, статус, результат, запрос участия| Dagu
-    Agent -.->|Запросы к моделям / виртуальный ключ| Nginx
-    LiteLLM -->|Codex passthrough| ChatGPT
+    Agent -.->|Responses API / виртуальный ключ| Nginx
+    Luna -->|Серверный OAuth / приоритет 1| Plus
+    Luna -->|Серверный OAuth / приоритет 2| Pro
     LiteLLM -->|API| API
 ```

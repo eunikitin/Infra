@@ -38,6 +38,8 @@ services:
       DATABASE_URL: "${INFRA_LITELLM_DATABASE_URL:-}"
       LITELLM_MASTER_KEY: "${INFRA_LITELLM_MASTER_KEY:-}"
       LITELLM_SALT_KEY: "${INFRA_LITELLM_SALT_KEY:-}"
+      # The upstream OAuth refresh warning can include a partial token response.
+      LITELLM_LOG: ERROR
       UI_USERNAME: "${INFRA_LITELLM_UI_USERNAME:-}"
       UI_PASSWORD: "${INFRA_LITELLM_UI_PASSWORD:-}"
       PROXY_BASE_URL: https://litellm.lan
@@ -70,6 +72,11 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: volume
+        source: litellm-auth
+        target: /auth
+        volume:
+          nocopy: true
     healthcheck:
       test:
         - CMD
@@ -80,3 +87,7 @@ services:
       timeout: 10s
       retries: 10
       start_period: 120s
+
+volumes:
+  litellm-auth:
+    driver: local

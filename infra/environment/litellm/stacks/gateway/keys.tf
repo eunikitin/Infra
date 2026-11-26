@@ -22,7 +22,7 @@ variable "virtual_keys" {
   validation {
     condition = alltrue([
       for key in values(var.virtual_keys) :
-      length(key.models) > 0 && alltrue([for alias in key.models : contains(keys(var.models), alias)])
+      length(key.models) > 0 && alltrue([for alias in key.models : contains(local.model_aliases, alias)])
     ])
     error_message = "Each consumer must list at least one model alias declared in models."
   }
@@ -61,11 +61,13 @@ resource "litellm_key" "consumer" {
   key             = regex("^sk-[A-Za-z0-9_-]{32,}$", ephemeral.vault_kv_secret_v2.consumer[each.key].data["value"])
   key_alias       = each.value.consumer
   key_type        = "llm_api"
-  models          = [for alias in sort(tolist(each.value.models)) : litellm_model.gateway[alias].model_name]
+  models          = sort(tolist(each.value.models))
   max_budget      = each.value.max_budget
   budget_duration = each.value.budget_duration
   rpm_limit       = each.value.rpm_limit
   tpm_limit       = each.value.tpm_limit
+
+  depends_on = [litellm_model.gateway]
 
   lifecycle {
     prevent_destroy = true

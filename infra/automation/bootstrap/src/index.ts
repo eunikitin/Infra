@@ -21,7 +21,7 @@ import { getOpenTofuApiToken } from './helpers/getOpenTofuApiToken'
 import { promptSecret } from './helpers/promptSecret'
 import { startComposeService } from './helpers/startComposeService'
 import { startAuthentik } from './startAuthentik'
-import { configureLiteLlmGateway, startLiteLlm } from './startLiteLlm'
+import { configureLiteLlmGateway } from './startLiteLlm'
 import { startOpenBao } from './startOpenBao'
 import { verifyDaguGateway } from './verifyDaguGateway'
 
@@ -31,7 +31,11 @@ export function registerBootstrapCommand(program: Command): void {
     .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu and LiteLLM')
     .addArgument(new Argument('[stack]', 'Configure PKI or the gateway on an existing LiteLLM installation').choices(['pki', 'litellm']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
-    .action(async (stack: 'pki' | 'litellm' | undefined, { root }: { root?: string }) => {
+    .addOption(new Option('--reauthorize <account>', 'Sign in again to one ChatGPT account with bootstrap litellm'))
+    .action(async (stack: 'pki' | 'litellm' | undefined, { root, reauthorize }: { root?: string, reauthorize?: string }) => {
+      if (reauthorize !== undefined && stack !== 'litellm') {
+        throw new Error('--reauthorize requires infra bootstrap litellm.')
+      }
       if (!process.stdin.isTTY || !process.stderr.isTTY) {
         throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
       }
@@ -72,7 +76,8 @@ export function registerBootstrapCommand(program: Command): void {
         }
         if (stack === 'litellm') {
           const vaultToken = await getOpenTofuApiToken(environmentVaultToken, 'OpenBao')
-          await configureLiteLlmGateway(stackState, vaultToken)
+          await configureLiteLlmGateway(stackState, vaultToken, { reauthorize })
+          process.stdout.write('LiteLLM is ready at https://litellm.lan/ui/.\n')
           return
         }
 
@@ -143,8 +148,7 @@ export function registerBootstrapCommand(program: Command): void {
         process.stdout.write('Dagu is ready.\n')
 
         // LiteLLM
-        await startLiteLlm(stackState, vaultToken, token)
-        await configureLiteLlmGateway(stackState, vaultToken)
+        await configureLiteLlmGateway(stackState, vaultToken, { authentikToken: token })
         process.stdout.write('LiteLLM is ready at https://litellm.lan/ui/.\n')
       }
       catch (error) {

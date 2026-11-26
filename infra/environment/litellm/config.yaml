@@ -1,6 +1,10 @@
 # The OpenTofu gateway stack manages models and persists them in PostgreSQL.
 model_list: []
 
+router_settings:
+  optional_pre_call_checks:
+    - encrypted_content_affinity
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   database_url: os.environ/DATABASE_URL
