@@ -121,14 +121,7 @@ export function registerBootstrapCommand(program: Command): void {
         process.stdout.write('Nginx is ready at https://infra.lan/\n')
 
         // Authentik
-        const authentikAdminEmail = await promptSecret({
-          message: 'Authentik admin email',
-          validate: value => Buffer.byteLength(value ?? '') < 16
-            ? 'Enter an admin email'
-            : undefined,
-        }, getEnvironmentVariable('AUTHENTIK_BOOTSTRAP_EMAIL'))
-
-        const authentikToken = await startAuthentik(context, vaultToken, authentikAdminEmail)
+        const authentikToken = await startAuthentik(context, vaultToken, getEnvironmentVariable('AUTHENTIK_BOOTSTRAP_EMAIL'))
         process.stdout.write(`Authentik is ready at https://authentik.lan/. Administrator credentials are stored in OpenBao at ${authentikCredentialsLocation}.\n`)
 
         await initializeStack(authentikDaguStack, stackState)

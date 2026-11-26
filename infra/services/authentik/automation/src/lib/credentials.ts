@@ -8,6 +8,7 @@ const namespace = 'infra'
 const secretMount = 'kv'
 const secretName = 'authentik'
 const secretPath = `${secretMount}/data/${secretName}`
+const defaultAdminEmail = 'akadmin@authentik.lan'
 
 export const authentikCredentialsLocation = `${namespace}/${secretMount}/${secretName}`
 export const authentikPostgresDataDir = 'data/authentik/postgres'
@@ -42,10 +43,16 @@ function validateCredentials(credentials: Record<string, unknown>): AuthentikCre
   return credentials
 }
 
+function validateAdminEmail(email: string): string | undefined {
+  return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim())
+    ? undefined
+    : 'Enter a valid email address.'
+}
+
 export async function getAuthentikCredentials(
   { rootDir }: OperationContext,
   vaultToken: string,
-  email?: string,
+  email?: string | ((defaultValue: string, validate: typeof validateAdminEmail) => Promise<string>),
 ): Promise<AuthentikCredentials> {
   const vault = { rootDir, namespace, vaultToken }
   let credentials = await readSecret(vault, secretPath)
@@ -59,8 +66,11 @@ export async function getAuthentikCredentials(
     return validateCredentials(credentials)
   }
 
-  const adminEmail = email?.trim() || 'akadmin@authentik.lan'
-  if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(adminEmail)) {
+  const requestedEmail = typeof email === 'function'
+    ? await email(defaultAdminEmail, validateAdminEmail)
+    : email
+  const adminEmail = requestedEmail?.trim() || defaultAdminEmail
+  if (validateAdminEmail(adminEmail)) {
     throw new Error('Set AUTHENTIK_BOOTSTRAP_EMAIL to a valid email address.')
   }
   return validateCredentials(await createSecret(vault, secretPath, {
