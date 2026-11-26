@@ -1,0 +1,10 @@
+provider_installation {
+  filesystem_mirror {
+    path    = "/opt/provider-mirror"
+    include = ["registry.terraform.io/berriai/litellm"]
+  }
+
+  direct {
+    exclude = ["registry.terraform.io/berriai/litellm"]
+  }
+}

@@ -1,0 +1,129 @@
+diff --git a/litellm/provider.go b/litellm/provider.go
+index 0afbbe9..8411fc8 100644
+--- a/litellm/provider.go
++++ b/litellm/provider.go
+@@ -9,6 +9,7 @@ func Provider() *schema.Provider {
+ 	return &schema.Provider{
+ 		ResourcesMap: map[string]*schema.Resource{
+ 			"litellm_model":                   resourceLiteLLMModel(),
++			"litellm_routing_groups":          resourceLiteLLMRoutingGroups(),
+ 			"litellm_team":                    ResourceLiteLLMTeam(),
+ 			"litellm_organization":            resourceLiteLLMOrganization(),
+ 			"litellm_organization_member":     resourceLiteLLMOrganizationMember(),
+diff --git a/litellm/resource_model.go b/litellm/resource_model.go
+index e9582ad..3de4120 100644
+--- a/litellm/resource_model.go
++++ b/litellm/resource_model.go
+@@ -116,6 +116,11 @@ func resourceLiteLLMModel() *schema.Resource {
+ 				Optional:    true,
+ 				Description: "Human-readable name returned as display_name by /v1/models, shown in client model pickers instead of model_name",
+ 			},
++			"description": {
++				Type:        schema.TypeString,
++				Optional:    true,
++				Description: "Description stored in model_info and visible in the model's Raw JSON view.",
++			},
+ 			"mode": {
+ 				Type:     schema.TypeString,
+ 				Optional: true,
+diff --git a/litellm/resource_model_crud.go b/litellm/resource_model_crud.go
+index 1f5aa62..a3a05d2 100644
+--- a/litellm/resource_model_crud.go
++++ b/litellm/resource_model_crud.go
+@@ -321,6 +321,7 @@ func createOrUpdateModel(d *schema.ResourceData, m interface{}, isUpdate bool) e
+ 			Mode:        d.Get("mode").(string),
+ 			TeamID:      d.Get("team_id").(string),
+ 			DisplayName: d.Get("display_name").(string),
++			Description: d.Get("description").(string),
+ 		},
+ 		Additional: make(map[string]interface{}),
+ 	}
+@@ -344,9 +345,28 @@ func createOrUpdateModel(d *schema.ResourceData, m interface{}, isUpdate bool) e
+ 		return fmt.Errorf("failed to %s model: %w", map[bool]string{true: "update", false: "create"}[isUpdate], err)
+ 	}
+ 
+-	if isUpdate && d.HasChange("display_name") {
+-		if err := patchModelDisplayName(client, modelID, d.Get("display_name").(string)); err != nil {
+-			return fmt.Errorf("failed to update model display_name: %w", err)
++	if isUpdate {
++		patch := ModelInfoPatch{ModelInfo: ModelInfoPatchFields{ID: modelID}}
++		if d.HasChange("display_name") {
++			value := d.Get("display_name").(string)
++			patch.ModelInfo.DisplayName = &value
++		}
++		if d.HasChange("description") {
++			value := d.Get("description").(string)
++			patch.ModelInfo.Description = &value
++		}
++		oldParams, newParams := d.GetChange("additional_litellm_params")
++		_, hadOrder := oldParams.(map[string]interface{})["order"]
++		_, hasOrder := newParams.(map[string]interface{})["order"]
++		if hadOrder && !hasOrder {
++			// The legacy update merges params. Remove an old deployment order
++			// when an explicit priority routing group now owns it.
++			patch.LiteLLMParamsToRemove = []string{"order"}
++		}
++		if patch.ModelInfo.DisplayName != nil || patch.ModelInfo.Description != nil || len(patch.LiteLLMParamsToRemove) > 0 {
++			if err := patchModelMetadata(client, modelID, patch); err != nil {
++				return fmt.Errorf("failed to patch model configuration: %w", err)
++			}
+ 		}
+ 	}
+ 
+@@ -357,11 +377,9 @@ func createOrUpdateModel(d *schema.ResourceData, m interface{}, isUpdate bool) e
+ 	return retryModelRead(d, m, 5)
+ }
+ 
+-// Older proxies drop the model_info sent to /model/update, so display_name also goes through the PATCH endpoint.
+-func patchModelDisplayName(client *Client, modelID, displayName string) error {
+-	resp, err := MakeRequest(client, "PATCH", fmt.Sprintf(endpointModelPatch, url.PathEscape(modelID)), ModelInfoPatch{
+-		ModelInfo: ModelInfoPatchFields{ID: modelID, DisplayName: displayName},
+-	})
++// Older proxies drop the model_info sent to /model/update, so metadata also goes through the PATCH endpoint.
++func patchModelMetadata(client *Client, modelID string, patch ModelInfoPatch) error {
++	resp, err := MakeRequest(client, "PATCH", fmt.Sprintf(endpointModelPatch, url.PathEscape(modelID)), patch)
+ 	if err != nil {
+ 		return err
+ 	}
+@@ -419,6 +437,7 @@ func resourceLiteLLMModelRead(d *schema.ResourceData, m interface{}) error {
+ 	d.Set("mode", GetStringValue(modelResp.ModelInfo.Mode, d.Get("mode").(string)))
+ 	d.Set("team_id", GetStringValue(modelResp.ModelInfo.TeamID, d.Get("team_id").(string)))
+ 	d.Set("display_name", modelResp.ModelInfo.DisplayName)
++	d.Set("description", modelResp.ModelInfo.Description)
+ 
+ 	// Preserve credential name from state since it might not be returned by API
+ 	d.Set("litellm_credential_name", d.Get("litellm_credential_name").(string))
+diff --git a/litellm/types.go b/litellm/types.go
+index aff90cd..e030a08 100644
+--- a/litellm/types.go
++++ b/litellm/types.go
+@@ -25,14 +25,17 @@ type ModelResponse struct {
+ 	Additional    map[string]interface{} `json:"additional"`
+ }
+ 
+-// ModelInfoPatch is the body for PATCH /model/{id}/update; display_name is sent even when empty so it can be cleared.
++// ModelInfoPatch is the body for PATCH /model/{id}/update. Metadata fields
++// are sent when changed, including empty strings to clear an old value.
+ type ModelInfoPatch struct {
+-	ModelInfo ModelInfoPatchFields `json:"model_info"`
++	ModelInfo             ModelInfoPatchFields `json:"model_info"`
++	LiteLLMParamsToRemove []string             `json:"litellm_params_to_remove,omitempty"`
+ }
+ 
+ type ModelInfoPatchFields struct {
+-	ID          string `json:"id"`
+-	DisplayName string `json:"display_name"`
++	ID          string  `json:"id"`
++	DisplayName *string `json:"display_name,omitempty"`
++	Description *string `json:"description,omitempty"`
+ }
+ 
+ // ModelRequest represents a request to create or update a model.
+@@ -132,6 +135,7 @@ type ModelInfo struct {
+ 	Mode        string `json:"mode"`
+ 	TeamID      string `json:"team_id,omitempty"`
+ 	DisplayName string `json:"display_name,omitempty"`
++	Description string `json:"description,omitempty"`
+ }
+ 
+ // Key represents a LiteLLM API key.

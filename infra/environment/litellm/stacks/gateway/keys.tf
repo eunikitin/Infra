@@ -1,12 +1,13 @@
 variable "virtual_keys" {
-  description = "Inference credentials keyed by consumer, with explicit model access and usage limits."
+  description = "Inference credentials keyed by consumer, with access to public model groups and usage limits."
   type = map(object({
-    secret_version  = number
-    models          = set(string)
-    max_budget      = number
-    budget_duration = string
-    rpm_limit       = number
-    tpm_limit       = number
+    secret_version   = number
+    models           = optional(set(string), [])
+    all_model_groups = optional(bool, false)
+    max_budget       = number
+    budget_duration  = string
+    rpm_limit        = number
+    tpm_limit        = number
   }))
   nullable = false
 
@@ -22,9 +23,11 @@ variable "virtual_keys" {
   validation {
     condition = alltrue([
       for key in values(var.virtual_keys) :
-      length(key.models) > 0 && alltrue([for alias in key.models : contains(local.model_aliases, alias)])
+      key.all_model_groups ? length(key.models) == 0 : (
+        length(key.models) > 0 && alltrue([for name in key.models : contains(local.public_groups, name)])
+      )
     ])
-    error_message = "Each consumer must list at least one model alias declared in models."
+    error_message = "Each consumer must select all public model groups or name at least one public model group."
   }
 
   validation {
@@ -61,13 +64,13 @@ resource "litellm_key" "consumer" {
   key             = regex("^sk-[A-Za-z0-9_-]{32,}$", ephemeral.vault_kv_secret_v2.consumer[each.key].data["value"])
   key_alias       = each.value.consumer
   key_type        = "llm_api"
-  models          = sort(tolist(each.value.models))
+  models          = sort(tolist(each.value.all_model_groups ? local.public_groups : each.value.models))
   max_budget      = each.value.max_budget
   budget_duration = each.value.budget_duration
   rpm_limit       = each.value.rpm_limit
   tpm_limit       = each.value.tpm_limit
 
-  depends_on = [litellm_model.gateway]
+  depends_on = [litellm_routing_groups.gateway]
 
   lifecycle {
     prevent_destroy = true

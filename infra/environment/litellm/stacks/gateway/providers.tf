@@ -4,7 +4,7 @@ terraform {
   required_providers {
     litellm = {
       source  = "registry.terraform.io/berriai/litellm"
-      version = "= 1.111.0"
+      version = "= 1.111.0-infra.1"
     }
     vault = {
       source  = "hashicorp/vault"

@@ -39,20 +39,10 @@ provider "registry.opentofu.org/hashicorp/vault" {
 }
 
 provider "registry.terraform.io/berriai/litellm" {
-  version     = "1.111.0"
-  constraints = "1.111.0"
+  version     = "1.111.0-infra.1"
+  constraints = "1.111.0-infra.1"
   hashes = [
-    "h1:6NechlxYldyIBgFjxxaAXZguxGb/X9yNPdxYLxGqXFI=",
-    "zh:0052c154a6d8ebe0f24822b6a82d269163d4fe431c879ef635b37d77cc1a1456",
-    "zh:250a30dd6b127d8346ecf1c0610220623e5d4655b172455e175c2a9ecce93ef8",
-    "zh:65e06ab120f337690dd479095f53316f68a38ed137b91aa5c0458a4529028ef1",
-    "zh:69598c1145306aefe8c2d12e548a3e519f74303b668a6ffe512a552373d29f37",
-    "zh:7483478e65c76fcfefafc74464e9cbf2a3e173dd6ca0baf1fd7eae69a00255a7",
-    "zh:7d9e99b632549286c015abd808266f76473833451b585eb37fd56a47af254360",
-    "zh:95a02e71c51568b97d4f0b061d0f7a231b2697dd0c465e70d6723e04b0507317",
-    "zh:a58de2506ae9d63c5fb0641e828f98495b3f052a3dbd4aba7110303033ed833e",
-    "zh:bc760e9602a6e4f1665e1836328043f4e3ffff6b64ef07375ea45aeaaa901957",
-    "zh:e66c41f20bcfd8a1be97f0f0be362d40e6c36c8ec29050b305bc710e586bd198",
-    "zh:f809ab383cca0a5f83072981c64208cbd7fa67e986a86ee02dd2c82333221e32",
+    "h1:Pup48AQOBt/7tmG6UjHfraFXibBYAMEUIdPDx3ekaUg=",
+    "h1:bb4ymX0nKbbdGdcMcSsm5FVNfcSvpZd8euprR2vIW7w=",
   ]
 }

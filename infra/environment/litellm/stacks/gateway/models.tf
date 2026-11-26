@@ -12,81 +12,124 @@ variable "provider_credentials" {
   }
 }
 
-variable "models" {
-  description = "LiteLLM models keyed by deployment name, with an alias exposed to clients."
+variable "chatgpt_accounts" {
+  description = "ChatGPT OAuth accounts, their accepted subscription plans, and their routing priority."
   type = map(object({
-    alias                          = string
-    provider                       = string
-    model                          = string
-    api_base                       = optional(string)
-    mode                           = optional(string)
-    credential                     = optional(string)
-    order                          = optional(number)
-    chatgpt_auth_file              = optional(string)
-    chatgpt_plans                  = optional(set(string), [])
-    chatgpt_account_id             = optional(string)
-    input_cost_per_million_tokens  = optional(number)
-    output_cost_per_million_tokens = optional(number)
+    auth_file  = string
+    plans      = set(string)
+    order      = number
+    account_id = optional(string)
   }))
   nullable = false
 
   validation {
     condition = alltrue([
-      for deployment in values(var.models) : deployment.alias == null ? false : (
-        can(regex("^\\S+$", deployment.alias)) && !strcontains(deployment.alias, "*") &&
-        !contains(["all-proxy-models", "all-team-models", "no-default-models"], deployment.alias)
-      )
+      for name, account in var.chatgpt_accounts :
+      can(regex("^[a-z][a-z0-9]*$", name)) &&
+      can(regex("^/auth/[a-z0-9][a-z0-9_-]*/auth\\.json$", account.auth_file)) &&
+      length(account.plans) > 0 &&
+      alltrue([for plan in account.plans : can(regex("^[a-z0-9][a-z0-9_-]*$", plan))]) &&
+      account.order >= 1 && account.order == floor(account.order) &&
+      (account.account_id == null || can(regex("^[A-Za-z0-9_-]+$", account.account_id)))
     ])
-    error_message = "Each model alias must be non-empty and must not contain whitespace, wildcards, or a reserved model group."
+    error_message = "Each ChatGPT account needs a valid name, a server-owned OAuth file, plan codes, and a positive integer priority."
+  }
+
+  validation {
+    condition = (
+      length(distinct([for account in values(var.chatgpt_accounts) : account.auth_file])) == length(var.chatgpt_accounts) &&
+      length(distinct([for account in values(var.chatgpt_accounts) : account.order])) == length(var.chatgpt_accounts)
+    )
+    error_message = "ChatGPT accounts must have distinct OAuth files and routing priorities."
+  }
+}
+
+variable "models" {
+  description = "Codex models keyed by exact upstream slug, with public metadata and the accounts that can serve them."
+  type = map(object({
+    display_name                 = string
+    description                  = string
+    reasoning_efforts            = list(string)
+    default_reasoning_effort     = string
+    multi_agent_reasoning_effort = optional(string)
+    accounts                     = set(string)
+  }))
+  nullable = false
+
+  validation {
+    condition = alltrue([
+      for slug, model in var.models :
+      can(regex("^[a-z0-9][a-z0-9.-]*$", slug)) &&
+      can(regex("^GPT-[A-Za-z0-9][A-Za-z0-9.-]*$", model.display_name)) &&
+      trimspace(model.description) != "" &&
+      length(model.accounts) > 0 &&
+      alltrue([for account in model.accounts : contains(keys(var.chatgpt_accounts), account)])
+    ])
+    error_message = "Each model needs its upstream slug, a public GPT name, a description, and at least one configured ChatGPT account."
   }
 
   validation {
     condition = alltrue([
       for model in values(var.models) :
-      model.credential == null ? true : contains(keys(var.provider_credentials), model.credential)
+      length(distinct(model.reasoning_efforts)) == length(model.reasoning_efforts) &&
+      alltrue([for effort in model.reasoning_efforts : contains(["none", "minimal", "low", "medium", "high", "xhigh", "max"], effort)]) &&
+      contains(model.reasoning_efforts, model.default_reasoning_effort) &&
+      (model.multi_agent_reasoning_effort == null ? true : contains(model.reasoning_efforts, model.multi_agent_reasoning_effort))
     ])
-    error_message = "Each model credential must name an entry in provider_credentials."
+    error_message = "Each model needs distinct reasoning efforts that include its default and optional multi-agent effort."
   }
 
   validation {
-    condition = alltrue([
-      for deployment in values(var.models) : deployment.order == null ? true : (
-        deployment.order >= 1 && deployment.order == floor(deployment.order)
-      )
-    ])
-    error_message = "A deployment order must be a positive integer."
-  }
-
-  validation {
-    condition = alltrue([
-      for deployment in values(var.models) : deployment.chatgpt_auth_file == null ? (
-        length(deployment.chatgpt_plans) == 0 && deployment.chatgpt_account_id == null
-        ) : (
-        deployment.provider == "chatgpt" && deployment.credential == null &&
-        can(regex("^/auth/[a-z0-9][a-z0-9_-]*/auth\\.json$", deployment.chatgpt_auth_file))
-      )
-    ])
-    error_message = "Server-owned ChatGPT deployments require /auth/<account>/auth.json and cannot use a named API key. Plan and account checks require an auth file."
-  }
-
-  validation {
-    condition = alltrue([
-      for deployment in values(var.models) :
-      alltrue([for plan in deployment.chatgpt_plans : can(regex("^[a-z0-9][a-z0-9_-]*$", plan))]) &&
-      (deployment.chatgpt_account_id == null || can(regex("^[A-Za-z0-9_-]+$", deployment.chatgpt_account_id)))
-    ])
-    error_message = "ChatGPT plan codes and optional account IDs must be nonempty identifiers."
+    condition = (
+      length(var.models) > 0 &&
+      length(var.models) == length(distinct([for model in values(var.models) : lower(model.display_name)]))
+    )
+    error_message = "At least one public model is required and public model names must be unique."
   }
 }
 
 locals {
-  model_aliases = toset([for deployment in values(var.models) : deployment.alias])
+  public_groups = toset([for model in values(var.models) : model.display_name])
 
-  deployment_params = {
-    for name, deployment in var.models : name => merge(
-      deployment.order == null ? {} : { order = tostring(deployment.order) },
-      deployment.chatgpt_auth_file == null ? {} : { chatgpt_auth_file = deployment.chatgpt_auth_file },
-    )
+  deployment_names = {
+    for slug, model in var.models : slug => {
+      for account in model.accounts : account => "${model.display_name}-${title(account)}"
+    }
+  }
+
+  gateway_model_names = [
+    for name in flatten([
+      [for model in values(var.models) : model.display_name],
+      [for deployments in values(local.deployment_names) : values(deployments)],
+    ]) : lower(name)
+  ]
+
+  # Keep the addresses of the existing Luna deployments so their stored IDs survive the rename.
+  existing_luna_addresses = {
+    plus = "luna-chatgpt"
+    pro  = "luna-chatgpt-pro"
+  }
+
+  deployments = {
+    for deployment in flatten([
+      for slug, model in var.models : [
+        for account in model.accounts : {
+          address     = slug == "gpt-6-luna" ? lookup(local.existing_luna_addresses, account, "${slug}-${account}") : "${slug}-${account}"
+          name        = local.deployment_names[slug][account]
+          group       = model.display_name
+          slug        = slug
+          description = model.description
+          auth_file   = var.chatgpt_accounts[account].auth_file
+          priority    = var.chatgpt_accounts[account].order
+        }
+      ]
+    ]) : deployment.address => deployment
+  }
+
+  routing_group_priorities = {
+    for slug, model in var.models : model.display_name => {
+      for account, name in local.deployment_names[slug] : name => var.chatgpt_accounts[account].order
+    }
   }
 }
 
@@ -112,20 +155,40 @@ resource "litellm_credential" "provider" {
   }
 }
 
+resource "litellm_routing_groups" "gateway" {
+  dynamic "groups" {
+    for_each = local.routing_group_priorities
+    content {
+      group_name       = groups.key
+      routing_strategy = "priority"
+      model_priorities = groups.value
+    }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+
+    precondition {
+      condition     = length(local.gateway_model_names) == length(distinct(local.gateway_model_names))
+      error_message = "Public model names and deployment names must be unique."
+    }
+  }
+}
+
 resource "litellm_model" "gateway" {
-  for_each = var.models
+  for_each = local.deployments
 
-  model_name                     = each.value.alias
-  custom_llm_provider            = each.value.provider
-  base_model                     = each.value.model
-  model_api_base                 = each.value.api_base
-  mode                           = each.value.mode
-  litellm_credential_name        = each.value.credential == null ? null : litellm_credential.provider[each.value.credential].credential_name
-  input_cost_per_million_tokens  = each.value.input_cost_per_million_tokens
-  output_cost_per_million_tokens = each.value.output_cost_per_million_tokens
+  model_name          = each.value.name
+  custom_llm_provider = "chatgpt"
+  base_model          = each.value.slug
+  description         = each.value.description
 
-  # The provider converts integer strings in this map to JSON numbers.
-  additional_litellm_params = length(local.deployment_params[each.key]) == 0 ? null : local.deployment_params[each.key]
+  additional_litellm_params = {
+    chatgpt_auth_file = each.value.auth_file
+  }
+
+  # Renaming a model can rewrite allowlists that still contain its old name.
+  depends_on = [litellm_key.consumer]
 
   lifecycle {
     prevent_destroy = true
@@ -135,16 +198,14 @@ resource "litellm_model" "gateway" {
 output "gateway_deployments" {
   description = "Deployment IDs and nonsecret settings for targeted bootstrap readiness checks."
   value = {
-    for name, deployment in var.models : name => {
-      alias     = deployment.alias
-      auth_file = deployment.chatgpt_auth_file
-      id        = litellm_model.gateway[name].id
-      order     = deployment.order
+    for address, deployment in local.deployments : address => {
+      id          = litellm_model.gateway[address].id
+      name        = deployment.name
+      group       = deployment.group
+      upstream    = "chatgpt/${deployment.slug}"
+      description = deployment.description
+      auth_file   = deployment.auth_file
+      priority    = deployment.priority
     }
   }
-}
-
-moved {
-  from = litellm_model.gateway["gpt-6-luna"]
-  to   = litellm_model.gateway["luna-chatgpt"]
 }

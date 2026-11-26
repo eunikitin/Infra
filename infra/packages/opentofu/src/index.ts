@@ -11,6 +11,10 @@ export interface OpenTofuStack {
   configDir: string
   dataDir: string
   networks: readonly string[]
+  runner?: {
+    image: string
+    buildContext: string
+  }
 }
 
 export interface OpenTofuStateOptions {
@@ -115,7 +119,7 @@ function makeInvocation(stack: OpenTofuStack, options: OpenTofuStateOptions, run
   return {
     args: [
       ...dockerArguments,
-      openTofuImage,
+      stack.runner?.image ?? openTofuImage,
       command,
       ...args,
     ],
@@ -159,6 +163,17 @@ export async function initializeStack(stack: OpenTofuStack, options: OpenTofuSta
   const dataDirectory = stackPath(options.rootDir, stack.dataDir)
   await access(join(stackDirectory, '.terraform.lock.hcl'))
   await mkdir(join(dataDirectory, '.terraform'), { recursive: true })
+  if (stack.runner !== undefined) {
+    await executeFile('docker', [
+      'build',
+      '--tag',
+      stack.runner.image,
+      stackPath(options.rootDir, stack.runner.buildContext),
+    ], {
+      cwd: options.rootDir,
+      windowsHide: true,
+    })
+  }
   const code = await runOpenTofu(stack, options, {
     command: 'init',
     args: ['-input=false', '-lockfile=readonly'],

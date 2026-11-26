@@ -2,7 +2,8 @@ import type { OpenTofuStateOptions } from '@infra/opentofu'
 import type { ChatGptAuthDeployment } from '@infra/service-litellm'
 import type { Buffer } from 'node:buffer'
 import type { IncomingMessage } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { get } from 'node:https'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -92,32 +93,44 @@ async function startLiteLlm(
   return credentials.master_key
 }
 
-async function readChatGptDeployments(configPath: string): Promise<ChatGptAuthDeployment[]> {
+async function readChatGptAccounts(configPath: string): Promise<ChatGptAuthDeployment[]> {
   const config: unknown = JSON.parse(await readFile(configPath, 'utf8'))
-  if (!isRecord(config) || !isRecord(config.models)) {
-    throw new Error('The LiteLLM gateway configuration must contain a models object.')
+  if (!isRecord(config) || !isRecord(config.models) || !isRecord(config.chatgpt_accounts)) {
+    throw new Error('The LiteLLM gateway configuration must contain models and chatgpt_accounts objects.')
   }
-  const deployments: ChatGptAuthDeployment[] = []
-  for (const [name, deployment] of Object.entries(config.models)) {
-    if (!isRecord(deployment) || deployment.chatgpt_auth_file == null) {
-      continue
+  const names = new Set<string>()
+  for (const [modelId, model] of Object.entries(config.models)) {
+    if (!isRecord(model) || !Array.isArray(model.accounts) || model.accounts.length === 0) {
+      throw new Error(`No ChatGPT accounts declared for ${modelId}.`)
     }
-    const { chatgpt_auth_file: authFile, chatgpt_plans: plans, chatgpt_account_id: accountId, order } = deployment
-    if (deployment.provider !== 'chatgpt' || typeof authFile !== 'string'
-      || (plans != null && (!Array.isArray(plans) || !plans.every(plan => typeof plan === 'string')))
+    for (const name of model.accounts) {
+      if (typeof name !== 'string' || !Object.hasOwn(config.chatgpt_accounts, name)) {
+        throw new TypeError(`Invalid ChatGPT account for ${modelId}.`)
+      }
+      names.add(name)
+    }
+  }
+  const accounts: ChatGptAuthDeployment[] = []
+  for (const name of names) {
+    const account = config.chatgpt_accounts[name]
+    if (!isRecord(account)) {
+      throw new TypeError(`Invalid ChatGPT authorization configuration for ${name}.`)
+    }
+    const { auth_file: authFile, plans, account_id: accountId, order } = account
+    if (typeof authFile !== 'string' || !Array.isArray(plans) || !plans.every(plan => typeof plan === 'string')
       || (accountId != null && typeof accountId !== 'string')
-      || (order != null && typeof order !== 'number')) {
-      throw new Error('The LiteLLM gateway contains an invalid ChatGPT authorization configuration.')
+      || typeof order !== 'number' || !Number.isInteger(order) || order < 1) {
+      throw new TypeError(`Invalid ChatGPT authorization configuration for ${name}.`)
     }
-    deployments.push({
+    accounts.push({
       name,
       authFile,
-      plans: plans ?? undefined,
+      plans,
       accountId: accountId ?? undefined,
-      order: order ?? undefined,
+      order,
     })
   }
-  return deployments
+  return accounts
 }
 
 async function readRegisteredDeployments(ca: Buffer, masterKey: string): Promise<Map<string, Record<string, unknown>>> {
@@ -134,6 +147,40 @@ async function readRegisteredDeployments(ca: Buffer, masterKey: string): Promise
   return registered
 }
 
+async function verifyRoutingGroups(
+  ca: Buffer,
+  masterKey: string,
+  expected: ReadonlyMap<string, ReadonlyMap<string, number>>,
+): Promise<void> {
+  const response = await readGatewayResponse(ca, '/router/settings', 5_000, masterKey)
+  const settings = isRecord(response) && response.current_values
+  const groups = isRecord(settings) && settings.routing_groups
+  if (!Array.isArray(groups) || groups.length !== expected.size) {
+    throw new Error('LiteLLM did not register the configured set of routing groups.')
+  }
+  const aliases = isRecord(settings) && settings.model_group_alias
+  if (isRecord(aliases) && Object.keys(aliases).length > 0) {
+    throw new Error('LiteLLM has unexpected model aliases.')
+  }
+  const remaining = new Map(expected)
+  for (const group of groups) {
+    const name = isRecord(group) && group.group_name
+    const members = typeof name === 'string'
+      ? remaining.get(name)
+      : undefined
+    if (!isRecord(group) || typeof name !== 'string' || !members || group.routing_strategy !== 'priority'
+      || !Array.isArray(group.models) || group.models.length !== members.size || new Set(group.models).size !== members.size
+      || !isRecord(group.model_priorities) || Object.keys(group.model_priorities).length !== members.size) {
+      throw new Error('LiteLLM returned an unexpected priority routing group.')
+    }
+    const priorities = group.model_priorities
+    if (!group.models.every(model => typeof model === 'string' && members.has(model) && priorities[model] === members.get(model))) {
+      throw new Error(`LiteLLM routing group ${name} has unexpected members or priorities.`)
+    }
+    remaining.delete(name)
+  }
+}
+
 async function verifyLiteLlmDeployments(
   ca: Buffer,
   masterKey: string,
@@ -144,40 +191,77 @@ async function verifyLiteLlmDeployments(
     throw new Error('OpenTofu returned an invalid LiteLLM deployment list.')
   }
   const deployments = Object.entries(output)
-  if (deployments.length === 0) {
-    return
-  }
   const registered = await readRegisteredDeployments(ca, masterKey)
-  const checkedAliases = new Map<string, boolean>()
-  const unavailable: string[] = []
-  for (const [name, deployment] of deployments) {
-    if (!isRecord(deployment) || typeof deployment.id !== 'string' || typeof deployment.alias !== 'string') {
-      throw new Error(`OpenTofu returned an invalid LiteLLM deployment for ${name}.`)
+  if (registered.size !== deployments.length) {
+    throw new Error('LiteLLM has deployments outside the configured gateway catalog.')
+  }
+  const groups = new Map<string, Map<string, number>>()
+  const toCheck: { id: string, name: string, group: string }[] = []
+  for (const [address, deployment] of deployments) {
+    if (!isRecord(deployment) || typeof deployment.id !== 'string' || typeof deployment.name !== 'string'
+      || typeof deployment.group !== 'string' || typeof deployment.priority !== 'number') {
+      throw new Error(`OpenTofu returned an invalid LiteLLM deployment for ${address}.`)
     }
-    const entry = registered.get(deployment.id)
+    const { id, name, group, priority } = deployment
+    const entry = registered.get(id)
     const params = entry?.litellm_params
+    const info = entry?.model_info
     // LiteLLM masks the auth file path in its management response.
-    const expectsAuthFile = typeof deployment.auth_file === 'string'
-    if (entry?.model_name !== deployment.alias || !isRecord(params)
-      || (typeof params.chatgpt_auth_file === 'string') !== expectsAuthFile
-      || (deployment.order !== null && params.order !== deployment.order)) {
-      throw new Error(`The running LiteLLM deployment ${name} does not match its configured alias, authorization mode, or order.`)
+    if (entry?.model_name !== name || !isRecord(params) || params.model !== deployment.upstream
+      || typeof params.chatgpt_auth_file !== 'string' || params.order != null || params.reasoning_effort != null
+      || !isRecord(info) || info.description !== deployment.description || info.reasoning_effort_levels != null) {
+      throw new Error(`The running LiteLLM deployment ${name} does not match the gateway catalog.`)
     }
-    const body = await readGatewayResponse(ca, `/health?model_id=${encodeURIComponent(deployment.id)}`, 30_000, masterKey)
+    const members = groups.get(group) ?? new Map<string, number>()
+    members.set(name, priority)
+    groups.set(group, members)
+    toCheck.push({ id, name, group })
+  }
+  await verifyRoutingGroups(ca, masterKey, groups)
+
+  const healthyGroups = new Set<string>()
+  const unavailable: string[] = []
+  for (const { id, name, group } of toCheck) {
+    const body = await readGatewayResponse(ca, `/health?model_id=${encodeURIComponent(id)}`, 30_000, masterKey)
       .catch(() => undefined)
-    const ready = isRecord(body) && body.healthy_count === 1 && body.unhealthy_count === 0
-    checkedAliases.set(deployment.alias, ready || checkedAliases.get(deployment.alias) === true)
-    if (!ready) {
+    if (isRecord(body) && body.healthy_count === 1 && body.unhealthy_count === 0) {
+      healthyGroups.add(group)
+    }
+    else {
       unavailable.push(name)
     }
   }
-  if ([
-    ...checkedAliases.values(),
-  ].includes(false)) {
+  if (healthyGroups.size !== groups.size) {
     throw new Error(`LiteLLM found no healthy source for at least one model. Unavailable deployments: ${unavailable.join(', ')}.`)
   }
   if (unavailable.length > 0) {
     process.stderr.write(`LiteLLM has a healthy source for each configured model. Unavailable deployments: ${unavailable.join(', ')}.\n`)
+  }
+}
+
+async function publishCodexCatalog(state: OpenTofuStateOptions): Promise<void> {
+  const catalog = await readStackOutput(liteLlmGatewayStack, state, 'codex_model_catalog')
+  if (!isRecord(catalog) || !Array.isArray(catalog.models) || catalog.models.length === 0) {
+    throw new Error('OpenTofu did not return a Codex model catalog.')
+  }
+  const path = join(state.rootDir, 'data/litellm/codex-models.json')
+  const contents = `${JSON.stringify({ models: catalog.models }, null, 2)}\n`
+  const previous = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') {
+      throw error
+    }
+    return undefined
+  })
+  if (previous === contents) {
+    return
+  }
+  const temporary = `${path}.${randomUUID()}`
+  try {
+    await writeFile(temporary, contents, { flag: 'wx' })
+    await rename(temporary, path)
+  }
+  finally {
+    await rm(temporary, { force: true })
   }
 }
 
@@ -192,7 +276,7 @@ export async function configureLiteLlmGateway(
   const { rootDir } = state
   const configDir = join(rootDir, liteLlmGatewayStack.configDir)
   const ca = await readFile(join(rootDir, rootCaPemPath))
-  const deployments = await readChatGptDeployments(join(configDir, 'gateway.auto.tfvars.json'))
+  const accounts = await readChatGptAccounts(join(configDir, 'gateway.auto.tfvars.json'))
   const masterKey = await startLiteLlm(state, vaultToken, authentikToken)
   await initializeStack(liteLlmGatewayStack, state)
   const addresses = await listStackResourceAddresses(liteLlmGatewayStack, state)
@@ -205,7 +289,7 @@ export async function configureLiteLlmGateway(
   }
   await ensureLiteLlmVirtualKeySecrets({ rootDir }, vaultToken, join(configDir, 'keys.auto.tfvars.json'), managedConsumers)
   const authorize = async (): Promise<void> => {
-    if (!await authorizeChatGptAccounts({ rootDir }, deployments, { reauthorize })) {
+    if (!await authorizeChatGptAccounts({ rootDir }, accounts, { reauthorize })) {
       throw new BootstrapCancelledError()
     }
   }
@@ -218,4 +302,5 @@ export async function configureLiteLlmGateway(
   }
   await verifyLiteLlmGateway(ca)
   await verifyLiteLlmDeployments(ca, masterKey, state)
+  await publishCodexCatalog(state)
 }

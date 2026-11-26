@@ -96,7 +96,7 @@ Bootstrap берёт секреты LiteLLM из OpenBao. Пароль PostgreSQ
 
 Полный `infra bootstrap` применяет стек OIDC после подтверждения плана, запускает PostgreSQL и LiteLLM через Docker Compose и ждёт успешных проверок `pg_isready` и `/health/readiness` с ответом `db: connected`. [Реализация](../infra/automation/bootstrap/src/startLiteLlm.ts)
 
-После применения стека шлюза полный `infra bootstrap` и `infra bootstrap litellm` проверяют `https://litellm.lan/health/readiness` через Nginx с корневым CA проекта. Успешный ответ должен содержать `status: healthy` и `db: connected`. Bootstrap сверяет активные deployments с OpenTofu и выполняет пробный вызов каждого источника через `/health?model_id=<id>` с административной авторизацией. Если по каждому алиасу доступен хотя бы один источник, bootstrap завершается и сообщает о недоступных deployments. Если по алиасу недоступны все источники, проверка завершается ошибкой. [Реализация bootstrap](../infra/automation/bootstrap/src/startLiteLlm.ts) · [Проверка deployment в LiteLLM](https://github.com/BerriAI/litellm/blob/v1.111.0/litellm/proxy/health_endpoints/_health_endpoints.py)
+После применения стека шлюза `infra bootstrap` и `infra bootstrap litellm` проверяют ответ `status: healthy` и `db: connected` на `/health/readiness`. Bootstrap сверяет полный набор deployments и Routing Groups со state OpenTofu, затем пробует каждый источник через `/health?model_id=<id>` с административной авторизацией. Для каждой группы требуется хотя бы один доступный источник. Bootstrap сообщает о недоступных deployments и завершает работу с ошибкой, если у группы нет здорового участника. [Реализация bootstrap](../infra/automation/bootstrap/src/startLiteLlm.ts) · [Проверка deployment в LiteLLM](https://github.com/BerriAI/litellm/blob/v1.111.0/litellm/proxy/health_endpoints/_health_endpoints.py)
 
 ### [x] Настраиваем сетевую изоляцию и доступ через Nginx
 
@@ -108,15 +108,15 @@ OpenTofu создаёт в Authentik конфиденциальный OIDC-кл�
 
 ### [x] Настраиваем управление моделями через OpenTofu
 
-В `models` ключ записи идентифицирует deployment в OpenTofu, а поле `alias` задаёт публичный `model_name` в LiteLLM. Виртуальный ключ разрешает доступ по алиасу, а LiteLLM хранит каждый deployment с собственным ID в PostgreSQL. `moved` переносит адрес существующего ресурса `gpt-6-luna` в state и сохраняет его ID. Файл `gateway.auto.tfvars.json` задаёт источники, модели, приоритеты и пути OAuth-файлов. [Конфигурация моделей](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json) · [Ресурсы стека](../infra/environment/litellm/stacks/gateway/models.tf)
+`gateway.auto.tfvars.json` содержит единый каталог. Ключ в `models` — upstream ID Codex. Поля записи задают публичное имя Routing Group, описание, уровни reasoning и доступные аккаунты. В `chatgpt_accounts` каждый аккаунт задаёт путь OAuth-файла, допустимые планы и приоритет. OpenTofu выводит состав групп и отдельные имена deployments, например `GPT-6-Luna-Plus`. Каждый deployment хранится в PostgreSQL с собственным ID. Провайдер управляет описаниями моделей и списком групп через API LiteLLM. [Конфигурация моделей](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json) · [Ресурсы стека](../infra/environment/litellm/stacks/gateway/models.tf)
 
-У алиаса `gpt-6-luna` Plus имеет `order = 1`, а Pro имеет `order = 2`. Провайдер OpenTofu преобразует строковые значения `order` из `additional_litellm_params` в числа. LiteLLM использует штатные retry, fallback и cooldown. HTTP 429, включая ошибку лимита, может перевести запрос на следующий источник даже при нуле повторных попыток для этой ошибки. По истечении cooldown основной источник снова получает приоритет для новых сеансов. [Ресурс провайдера](https://github.com/BerriAI/terraform-provider-litellm/blob/v1.111.0/docs/resources/model.md#L159-L167) · [Правила маршрутизации LiteLLM](https://docs.litellm.ai/docs/routing#deployment-ordering-priority) · [Обработка fallback в 1.111.0](https://github.com/BerriAI/litellm/blob/v1.111.0/litellm/rust/crates/router-core/src/call.rs#L724-L814)
+В Routing Groups приоритет `1` получает Plus, приоритет `2` — Pro. LiteLLM применяет штатные retry, переход между приоритетами и cooldown. После выхода Plus из cooldown новые сеансы снова начинают с Plus. В **All Models** видны уникальные имена deployments, в **Routing Groups** — состав и приоритеты, в карточке группы **AI Hub → Model Hub** — описание модели. [Routing Groups](https://docs.litellm.ai/docs/routing#routing-groups---per-model-strategies-and-callable-virtual-models) · [Retry и cooldown](https://docs.litellm.ai/docs/router/learn/reliability)
 
 Для провайдеров с API-ключами OpenTofu читает указанные версии KV в OpenBao и передаёт ключи LiteLLM через write-only поле. После изменения моделей или списка потребителей `infra bootstrap litellm` применяет стек на действующей установке. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json)
 
 ### [x] Настраиваем виртуальные API-ключи
 
-Запись `paseo` в `virtual_keys` идентифицирует потребителя шлюза и разрешает доступ только к алиасу `gpt-6-luna`. Источник для этого алиаса выбирает LiteLLM. Декларация задаёт разрешённые алиасы, версию секрета и лимиты потребителя. [Конфигурация ключей](../infra/environment/litellm/stacks/gateway/keys.auto.tfvars.json)
+Ключ `paseo` разрешает вызов публичных групп из каталога. LiteLLM отклоняет запросы с этим ключом к именам и ID отдельных deployments. Декларация сохраняет явные разрешения, версию секрета и лимиты потребителя. [Конфигурация ключей](../infra/environment/litellm/stacks/gateway/keys.auto.tfvars.json)
 
 Секрет `paseo` хранится по пути `kv/litellm/keys/paseo` в namespace `infra` OpenBao. Для нового потребителя `infra bootstrap litellm` создаёт первую версию секрета. При повторном запуске bootstrap использует версию, указанную в `secret_version`. Если эта версия для зарегистрированного ключа недоступна, оператор восстанавливает её в OpenBao. OpenTofu читает значение через ephemeral-ресурс и передаёт его LiteLLM через write-only поле. [Логика bootstrap](../infra/services/litellm/automation/src/lib/virtualKeySecrets.ts) · [Ресурсы OpenTofu](../infra/environment/litellm/stacks/gateway/keys.tf)
 
@@ -126,11 +126,12 @@ OpenTofu создаёт в Authentik конфиденциальный OIDC-кл�
 
 ### Подключение Codex к Responses API
 
-После авторизации источников Codex подключается к публичному алиасу `gpt-6-luna` через HTTPS. Процесс, запускающий Codex, передаёт виртуальный ключ в `LITELLM_API_KEY`, а Codex использует его как Bearer-токен для запросов к `/v1/responses`. Для потока ответов используется HTTP/SSE. Пример предназначен для `~/.codex/config.toml` на машине исполнителя. [Подключение Codex](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli)
+Codex подключается к Routing Groups через HTTPS. Процесс, запускающий Codex, передаёт виртуальный ключ в `LITELLM_API_KEY`, а Codex использует его как Bearer-токен для запросов к `/v1/responses`. Для потока ответов используется HTTP/SSE. Bootstrap публикует производный каталог в `data/litellm/codex-models.json`. Выделенный профиль Codex для Paseo читает этот файл по абсолютному пути, а Paseo получает имена, описания и поддерживаемые уровни reasoning от Codex app-server. [Подключение Codex](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Каталог Codex для шлюза](https://learn.chatgpt.com/docs/enterprise/roll-out-a-gateway#model-catalog-reference)
 
 ```toml
-model = "gpt-6-luna"
+model = "GPT-6-Luna"
 model_provider = "litellm"
+model_catalog_json = "/absolute/path/to/infra/data/litellm/codex-models.json"
 
 [model_providers.litellm]
 name = "LiteLLM"
@@ -153,6 +154,13 @@ supports_websockets = false
 Codex 0.171.0 передаёт по HTTP/SSE полную историю, включая результаты tool calls. Инкрементальный `previous_response_id` используется при передаче через WebSocket. LiteLLM для ChatGPT выставляет `store: false`, включает SSE и запрашивает `reasoning.encrypted_content`. Если соединение прерывается после начала tool call, LiteLLM возвращает ошибку потока без повторного запуска запроса. [Клиент Codex](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/client.rs#L2419-L2448) · [Преобразование ChatGPT Responses](https://github.com/BerriAI/litellm/blob/v1.111.0/litellm/llms/chatgpt/responses/transformation.py) · [Обработка потока LiteLLM](https://github.com/BerriAI/litellm/blob/v1.111.0/litellm/router_rust/invoke/streaming.py#L1754-L1847)
 
 Шлюз включает `encrypted_content_affinity`. Продолжение сеанса использует исходный deployment, пока тот доступен. При переключении LiteLLM исключает несовместимые зашифрованные элементы и сохраняет читаемую историю. Сквозное продолжение сеанса между реальными аккаунтами ChatGPT требует отдельной проверки. [Конфигурация шлюза](../infra/environment/litellm/config.yaml) · [Правила обработки зашифрованного контекста](https://github.com/BerriAI/litellm/blob/v1.111.0/litellm/router_utils/pre_call_checks/encrypted_content_affinity_check.py#L581-L713)
+
+### Приёмка каталога и маршрутизации
+
+- Каталог Paseo и список моделей по его виртуальному ключу содержат ровно публичные группы из декларации. Прямые вызовы участников, UUID и прежнего публичного имени Luna отклоняются. В конфигурации шлюза нет модельных алиасов и приоритета на уровне deployment. Каталог Paseo поступает из app-server выделенного профиля.
+- Контрольные запросы к `/v1/responses` подтверждают каждую публичную модель. В журнале по ID запроса сверяют deployment, upstream ID, reasoning и сохранённые тела запроса и ответа.
+- При отказе Plus запрос переходит к Pro. После восстановления Plus новые сеансы идут через Plus, а продолжение с зашифрованным содержимым Pro возвращается к доступному исходному deployment.
+- В административном интерфейсе видны отдельные имена deployments, приоритеты и описания. Повторный `infra bootstrap litellm` даёт пустой план и сохраняет ID моделей, ключ и OAuth-сессии.
 
 ## 7. Kopia
 
