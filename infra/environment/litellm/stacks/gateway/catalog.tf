@@ -1,15 +1,18 @@
 locals {
+  codex_models = { for slug, model in var.models : slug => model if model.codex != null }
+
   # The gateway runner verifies this release artifact at image build time.
+  codex_stock_json = length(local.codex_models) == 0 ? jsonencode({ models = [] }) : file("/opt/codex/models.json")
   codex_stock_models = {
-    for stock in jsondecode(file("/opt/codex/models.json")).models :
+    for stock in jsondecode(local.codex_stock_json).models :
     format("%08d:%s", stock.priority, stock.slug) => stock
-    if contains(keys(var.models), stock.slug)
+    if contains(keys(local.codex_models), stock.slug)
   }
 
   client_reasoning_efforts = {
-    for slug, model in var.models : slug => concat(
-      model.reasoning_efforts,
-      model.multi_agent_reasoning_effort == null ? [] : ["ultra"],
+    for slug, model in local.codex_models : slug => concat(
+      model.codex.reasoning_efforts,
+      model.codex.multi_agent_reasoning_effort == null ? [] : ["ultra"],
     )
   }
 
@@ -28,11 +31,11 @@ output "codex_model_catalog" {
   value = {
     models = [
       for stock in values(local.codex_stock_models) : merge(stock, {
-        slug                         = var.models[stock.slug].display_name
-        display_name                 = var.models[stock.slug].display_name
-        description                  = var.models[stock.slug].description
-        default_reasoning_level      = var.models[stock.slug].default_reasoning_effort
-        multi_agent_reasoning_effort = var.models[stock.slug].multi_agent_reasoning_effort
+        slug                         = local.codex_models[stock.slug].display_name
+        display_name                 = local.codex_models[stock.slug].display_name
+        description                  = local.codex_models[stock.slug].description
+        default_reasoning_level      = local.codex_models[stock.slug].codex.default_reasoning_effort
+        multi_agent_reasoning_effort = local.codex_models[stock.slug].codex.multi_agent_reasoning_effort
         upgrade                      = null
         availability_nux             = null
         supported_reasoning_levels = [
@@ -46,7 +49,7 @@ output "codex_model_catalog" {
   }
 
   precondition {
-    condition     = length(local.codex_stock_models) == length(var.models)
-    error_message = "The Codex release metadata must cover every model in the gateway catalog."
+    condition     = length(local.codex_stock_models) == length(local.codex_models)
+    error_message = "The Codex release metadata must cover every model opted into the Codex catalog."
   }
 }

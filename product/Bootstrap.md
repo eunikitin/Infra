@@ -108,11 +108,11 @@ OpenTofu создаёт в Authentik конфиденциальный OIDC-кл�
 
 ### [x] Настраиваем управление моделями через OpenTofu
 
-`gateway.auto.tfvars.json` содержит единый каталог. Ключ в `models` — upstream ID Codex. Поля записи задают публичное имя Routing Group, описание, уровни reasoning и доступные аккаунты. В `chatgpt_accounts` каждый аккаунт задаёт путь OAuth-файла, допустимые планы и приоритет. OpenTofu выводит состав групп и отдельные имена deployments, например `GPT-6-Luna-Plus`. Каждый deployment хранится в PostgreSQL с собственным ID. Провайдер управляет описаниями моделей и списком групп через API LiteLLM. [Конфигурация моделей](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json) · [Ресурсы стека](../infra/environment/litellm/stacks/gateway/models.tf)
+`gateway.auto.tfvars.json` содержит единый каталог. В `sources` задаются провайдер, приоритет и параметры подключения. API-ключ подключается через `credential` из OpenBao, OAuth ChatGPT — через `chatgpt_oauth`. В `models` задаются публичное имя Routing Group, описание и deployments, ссылающиеся на источники. Ключ модели служит upstream ID по умолчанию. В deployment можно указать другой upstream ID, режим, цены за миллион токенов и приоритет. OpenTofu управляет группами и именованными deployments через API LiteLLM. [Конфигурация моделей](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json) · [Ресурсы стека](../infra/environment/litellm/stacks/gateway/models.tf)
 
 В Routing Groups приоритет `1` получает Plus, приоритет `2` — Pro. LiteLLM применяет штатные retry, переход между приоритетами и cooldown. После выхода Plus из cooldown новые сеансы снова начинают с Plus. В **All Models** видны уникальные имена deployments, в **Routing Groups** — состав и приоритеты, в карточке группы **AI Hub → Model Hub** — описание модели. [Routing Groups](https://docs.litellm.ai/docs/routing#routing-groups---per-model-strategies-and-callable-virtual-models) · [Retry и cooldown](https://docs.litellm.ai/docs/router/learn/reliability)
 
-Для провайдеров с API-ключами OpenTofu читает указанные версии KV в OpenBao и передаёт ключи LiteLLM через write-only поле. После изменения моделей или списка потребителей `infra bootstrap litellm` применяет стек на действующей установке. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json)
+`provider_credentials` задаёт версии секретов `kv/litellm/providers/<имя>` в OpenBao. OpenTofu читает API-ключи для используемых источников и передаёт их LiteLLM через write-only поле. После изменения моделей или списка потребителей `infra bootstrap litellm` применяет стек на действующей установке. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars.json)
 
 ### [x] Настраиваем виртуальные API-ключи
 
@@ -126,7 +126,7 @@ OpenTofu создаёт в Authentik конфиденциальный OIDC-кл�
 
 ### Подключение Codex к Responses API
 
-Codex подключается к Routing Groups через HTTPS. Процесс, запускающий Codex, передаёт виртуальный ключ в `LITELLM_API_KEY`, а Codex использует его как Bearer-токен для запросов к `/v1/responses`. Для потока ответов используется HTTP/SSE. Bootstrap публикует производный каталог в `data/litellm/codex-models.json`. Выделенный профиль Codex для Paseo читает этот файл по абсолютному пути, а Paseo получает имена, описания и поддерживаемые уровни reasoning от Codex app-server. [Подключение Codex](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Каталог Codex для шлюза](https://learn.chatgpt.com/docs/enterprise/roll-out-a-gateway#model-catalog-reference)
+Codex подключается к Routing Groups через HTTPS. Процесс, запускающий Codex, передаёт виртуальный ключ в `LITELLM_API_KEY`, а Codex использует его как Bearer-токен для запросов к `/v1/responses`. Для потока ответов используется HTTP/SSE. Bootstrap публикует в `data/litellm/codex-models.json` только модели с секцией `codex`. Выделенный профиль Codex для Paseo читает этот файл по абсолютному пути, а Paseo получает имена, описания и поддерживаемые уровни reasoning от Codex app-server. [Подключение Codex](https://docs.litellm.ai/docs/proxy/client_setup/codex_cli) · [Каталог Codex для шлюза](https://learn.chatgpt.com/docs/enterprise/roll-out-a-gateway#model-catalog-reference)
 
 ```toml
 model = "GPT-6-Luna"
@@ -157,7 +157,7 @@ Codex 0.171.0 передаёт по HTTP/SSE полную историю, вкл
 
 ### Приёмка каталога и маршрутизации
 
-- Каталог Paseo и список моделей по его виртуальному ключу содержат ровно публичные группы из декларации. Прямые вызовы участников, UUID и прежнего публичного имени Luna отклоняются. В конфигурации шлюза нет модельных алиасов и приоритета на уровне deployment. Каталог Paseo поступает из app-server выделенного профиля.
+- Виртуальный ключ Paseo видит разрешённые публичные группы. Каталог Paseo поступает из app-server выделенного профиля и содержит только группы моделей с секцией `codex`. Прямые вызовы участников, UUID и прежнего публичного имени Luna отклоняются. Штатный приоритет LiteLLM задаётся в Routing Group.
 - Контрольные запросы к `/v1/responses` подтверждают каждую публичную модель. В журнале по ID запроса сверяют deployment, upstream ID, reasoning и сохранённые тела запроса и ответа.
 - При отказе Plus запрос переходит к Pro. После восстановления Plus новые сеансы идут через Plus, а продолжение с зашифрованным содержимым Pro возвращается к доступному исходному deployment.
 - В административном интерфейсе видны отдельные имена deployments, приоритеты и описания. Повторный `infra bootstrap litellm` даёт пустой план и сохраняет ID моделей, ключ и OAuth-сессии.

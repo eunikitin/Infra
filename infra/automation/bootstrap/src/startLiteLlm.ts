@@ -95,31 +95,29 @@ async function startLiteLlm(
 
 async function readChatGptAccounts(configPath: string): Promise<ChatGptAuthDeployment[]> {
   const config: unknown = JSON.parse(await readFile(configPath, 'utf8'))
-  if (!isRecord(config) || !isRecord(config.models) || !isRecord(config.chatgpt_accounts)) {
-    throw new Error('The LiteLLM gateway configuration must contain models and chatgpt_accounts objects.')
+  if (!isRecord(config) || !isRecord(config.models) || !isRecord(config.sources)) {
+    throw new Error('The LiteLLM gateway configuration must contain models and sources objects.')
   }
-  const names = new Set<string>()
-  for (const [modelId, model] of Object.entries(config.models)) {
-    if (!isRecord(model) || !Array.isArray(model.accounts) || model.accounts.length === 0) {
-      throw new Error(`No ChatGPT accounts declared for ${modelId}.`)
-    }
-    for (const name of model.accounts) {
-      if (typeof name !== 'string' || !Object.hasOwn(config.chatgpt_accounts, name)) {
-        throw new TypeError(`Invalid ChatGPT account for ${modelId}.`)
-      }
-      names.add(name)
-    }
-  }
+  const names = new Set(Object.values(config.models).flatMap(model => isRecord(model) && isRecord(model.deployments)
+    ? Object.keys(model.deployments)
+    : []))
   const accounts: ChatGptAuthDeployment[] = []
   for (const name of names) {
-    const account = config.chatgpt_accounts[name]
-    if (!isRecord(account)) {
+    const source = config.sources[name]
+    if (!Object.hasOwn(config.sources, name) || !isRecord(source)) {
+      throw new TypeError(`Invalid LiteLLM source ${name}.`)
+    }
+    const { chatgpt_oauth: oauth, priority } = source
+    if (oauth == null) {
+      continue
+    }
+    if (!isRecord(oauth)) {
       throw new TypeError(`Invalid ChatGPT authorization configuration for ${name}.`)
     }
-    const { auth_file: authFile, plans, account_id: accountId, order } = account
+    const { auth_file: authFile, plans, account_id: accountId } = oauth
     if (typeof authFile !== 'string' || !Array.isArray(plans) || !plans.every(plan => typeof plan === 'string')
       || (accountId != null && typeof accountId !== 'string')
-      || typeof order !== 'number' || !Number.isInteger(order) || order < 1) {
+      || typeof priority !== 'number' || !Number.isInteger(priority) || priority < 1) {
       throw new TypeError(`Invalid ChatGPT authorization configuration for ${name}.`)
     }
     accounts.push({
@@ -127,7 +125,7 @@ async function readChatGptAccounts(configPath: string): Promise<ChatGptAuthDeplo
       authFile,
       plans,
       accountId: accountId ?? undefined,
-      order,
+      order: priority,
     })
   }
   return accounts
@@ -207,8 +205,9 @@ async function verifyLiteLlmDeployments(
     const params = entry?.litellm_params
     const info = entry?.model_info
     // LiteLLM masks the auth file path in its management response.
+    const expectsAuthFile = typeof deployment.auth_file === 'string'
     if (entry?.model_name !== name || !isRecord(params) || params.model !== deployment.upstream
-      || typeof params.chatgpt_auth_file !== 'string' || params.order != null || params.reasoning_effort != null
+      || (typeof params.chatgpt_auth_file === 'string') !== expectsAuthFile || params.order != null || params.reasoning_effort != null
       || !isRecord(info) || info.description !== deployment.description || info.reasoning_effort_levels != null) {
       throw new Error(`The running LiteLLM deployment ${name} does not match the gateway catalog.`)
     }
@@ -241,7 +240,7 @@ async function verifyLiteLlmDeployments(
 
 async function publishCodexCatalog(state: OpenTofuStateOptions): Promise<void> {
   const catalog = await readStackOutput(liteLlmGatewayStack, state, 'codex_model_catalog')
-  if (!isRecord(catalog) || !Array.isArray(catalog.models) || catalog.models.length === 0) {
+  if (!isRecord(catalog) || !Array.isArray(catalog.models)) {
     throw new Error('OpenTofu did not return a Codex model catalog.')
   }
   const path = join(state.rootDir, 'data/litellm/codex-models.json')
