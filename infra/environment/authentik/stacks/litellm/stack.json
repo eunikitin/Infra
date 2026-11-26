@@ -1,0 +1,5 @@
+{
+  "configDir": "infra/environment/authentik/stacks/litellm",
+  "dataDir": "data/iac/authentik/litellm",
+  "networks": ["authentik-web"]
+}

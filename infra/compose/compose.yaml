@@ -5,7 +5,6 @@ include:
   - ./services/nginx.yaml
   - ./services/dagu.yaml
   - ./services/litellm.yaml
-  - ./services/windmill.yaml
   - ./services/authentik.yaml
   - ./services/infisical.yaml
   - ./services/openbao.yaml
@@ -65,6 +64,11 @@ services:
 networks:
   dagu-backend:
     internal: true
+  litellm-backend:
+    internal: true
+  litellm-web:
+    internal: true
+  litellm-egress: {}
   authentik-backend:
     internal: true
   authentik-web:

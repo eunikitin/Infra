@@ -21,13 +21,14 @@ import { getOpenTofuApiToken } from './helpers/getOpenTofuApiToken'
 import { promptSecret } from './helpers/promptSecret'
 import { startComposeService } from './helpers/startComposeService'
 import { startAuthentik } from './startAuthentik'
+import { startLiteLlm } from './startLiteLlm'
 import { startOpenBao } from './startOpenBao'
 import { verifyDaguGateway } from './verifyDaguGateway'
 
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik and Dagu')
+    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu and LiteLLM')
     .addArgument(new Argument('[stack]', 'Configure only this stack on an existing installation').choices(['pki']))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .action(async (stack: 'pki' | undefined, { root }: { root?: string }) => {
@@ -135,6 +136,10 @@ export function registerBootstrapCommand(program: Command): void {
         await prepareDagu(context)
         await startComposeService(context, 'dagu', { reconcile: true })
         process.stdout.write('Dagu is ready.\n')
+
+        // LiteLLM
+        await startLiteLlm(stackState, vaultToken, token)
+        process.stdout.write('LiteLLM is ready at https://litellm.lan/ui/.\n')
       }
       catch (error) {
         if (!(error instanceof BootstrapCancelledError)) {

@@ -4,13 +4,16 @@ services:
     extends:
       file: ../includes/logging.yaml
       service: logging
-    image: postgres:18.7-trixie
+    image: postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
     restart: "no"
-    env_file:
-      - path: ../../../infra/services/litellm/.env
-        required: true
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: "${INFRA_LITELLM_POSTGRES_PASSWORD:-}"
     expose:
       - "5432"
+    networks:
+      - litellm-backend
     volumes:
       - type: bind
         source: ../../../data/litellm/postgres
@@ -18,7 +21,7 @@ services:
         bind:
           create_host_path: false
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litellm", "-d", "litellm"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -28,20 +31,38 @@ services:
     extends:
       file: ../includes/cert.yaml
       service: cert
-    image: ghcr.io/berriai/litellm:v1.109.0
+    image: ghcr.io/berriai/litellm:v1.111.0@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46
     command: ["--config", "/app/config.yaml", "--host", "0.0.0.0", "--port", "4000"]
     restart: "no"
-    env_file:
-      - path: ../../../infra/services/litellm/.env
-        required: true
     environment:
-      STORE_MODEL_IN_DB: "True"
+      DATABASE_URL: "${INFRA_LITELLM_DATABASE_URL:-}"
+      LITELLM_MASTER_KEY: "${INFRA_LITELLM_MASTER_KEY:-}"
+      LITELLM_SALT_KEY: "${INFRA_LITELLM_SALT_KEY:-}"
+      UI_USERNAME: "${INFRA_LITELLM_UI_USERNAME:-}"
+      UI_PASSWORD: "${INFRA_LITELLM_UI_PASSWORD:-}"
       PROXY_BASE_URL: https://litellm.lan
+      GENERIC_CLIENT_ID: litellm
+      GENERIC_CLIENT_SECRET: "${INFRA_LITELLM_OIDC_CLIENT_SECRET:-}"
+      GENERIC_AUTHORIZATION_ENDPOINT: https://authentik.lan/application/o/authorize/
+      GENERIC_TOKEN_ENDPOINT: https://authentik.lan/application/o/token/
+      GENERIC_USERINFO_ENDPOINT: https://authentik.lan/application/o/userinfo/
+      GENERIC_SCOPE: openid profile email
+      GENERIC_CLIENT_USE_PKCE: "true"
+      GENERIC_USER_ID_ATTRIBUTE: sub
+      GENERIC_USER_DISPLAY_NAME_ATTRIBUTE: name
+      GENERIC_ROLE_MAPPINGS_GROUP_CLAIM: groups
+      GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE: internal_user_viewer
+      GENERIC_ROLE_MAPPINGS_ROLES: '{"proxy_admin":["authentik Admins"]}'
     depends_on:
       litellm-db:
         condition: service_healthy
     expose:
       - "4000"
+    networks:
+      litellm-backend: {}
+      litellm-web: {}
+      litellm-egress:
+        gw_priority: 1
     volumes:
       - type: bind
         source: ../../../infra/environment/litellm/config.yaml

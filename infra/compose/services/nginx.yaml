@@ -20,10 +20,11 @@ services:
           - infra.lan
           - nginx.lan
           - dagu.lan
-          - windmill.lan
           - litellm.lan
       dagu-backend:
         aliases: [dagu.lan]
+      litellm-web:
+        aliases: [litellm.lan, authentik.lan]
       authentik-web:
         aliases: [authentik.lan]
       infisical-web:
@@ -33,7 +34,7 @@ services:
       vault-web:
         aliases: [vault.lan]
       verification:
-        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, windmill.lan, litellm.lan, nginx.lan, infra.lan]
+        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, litellm.lan, nginx.lan, infra.lan]
     volumes:
       - type: bind
         source: ../../../data/pki/tls

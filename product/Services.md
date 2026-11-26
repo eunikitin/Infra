@@ -7,9 +7,9 @@
 ## Размещение и адреса
 
 - Корневой [compose.yaml](../compose.yaml) сохранён без изменений для прежних команд и сценариев. Модульная альтернатива: [основной стек](../infra/compose/compose.yaml) включает файлы из [infra/compose/services/](../infra/compose/services/), [тестовая сборка](../infra/compose/compose.tests.yaml) добавляет проверки из [infra/compose/tests/](../infra/compose/tests/) с профилем `verification`. Приложение, его БД, worker и инициализаторы описаны вместе. Обе сборки используют проект `infra` и те же данные. Нужен Docker Compose 2.24.0 или новее; примеры команд с `-f` — в [инструкции запуска](../infra/README.md). Конфигурации — в `infra/<service>/` и [infra/services/](../infra/services/), постоянные данные — в `data/<service>/`.
-- Постоянные локальные имена — `<service>.lan`, например `dagu.lan` и `windmill.lan`. Пользователь добавляет их в `hosts` вручную по [готовому списку](../infra/hosts.example); собственный DNS-сервер не используется.
+- Постоянные локальные имена — `<service>.lan`, например `dagu.lan` и `litellm.lan`. Пользователь добавляет их в `hosts` вручную по [готовому списку](../infra/hosts.example); собственный DNS-сервер не используется.
 - Сейчас используем HTTP и публикацию nginx на `127.0.0.1:80`: браузер и Docker находятся на одной машине. Для отдельного сервера нужны его постоянный LAN-IP в `hosts` и публикация nginx на соответствующем интерфейсе.
-- Для Dagu, Windmill и LiteLLM настроено проксирование; для ещё не подключённых сервисов nginx возвращает `503`, для неизвестного HTTP-имени — `404`. Запись в `hosts` ещё не означает, что приложение запущено.
+- Для Dagu и LiteLLM настроено проксирование; для ещё не подключённых сервисов nginx возвращает `503`, для неизвестного HTTP-имени — `404`. Запись в `hosts` ещё не означает, что приложение запущено.
 - Системный `hosts` и настройки Windows пользователь меняет сам. Сервисы запускаются только в Docker; nginx и LiteLLM уже запущены, остальные подключения выполняются отдельно.
 
 ## Волна 1 — nginx и вход по именам
@@ -22,12 +22,12 @@
 
 ## Следующие волны — WebUI
 
-Волны 2–6 — предварительная группировка. Для Dagu и Windmill из второй волны подготовлены контейнеры и проксирование. LiteLLM из четвёртой волны добавлен и запущен раньше остальных по отдельному решению. Остальные сервисы пока остаются в очереди.
+Волны 2–6 — предварительная группировка. Для Dagu из второй волны подготовлены контейнеры и проксирование. LiteLLM из четвёртой волны добавлен и запущен раньше остальных по отдельному решению. Остальные сервисы пока остаются в очереди.
 
 | Волна | Инструмент | Локальный адрес | Назначение / условия | Статус |
 | --- | --- | --- | --- | --- |
 | 2 | [Dagu](https://docs.dagu.sh/server-admin/deployment/docker-compose) | [dagu.lan](https://dagu.lan) | Workflows, история и логи. Вход через Authentik для группы `authentik Admins`. [Конфигурация](../infra/environment/dagu/config.yaml) | Включён в `infra bootstrap` |
-| 2 | [Windmill](https://www.windmill.dev/docs/advanced/self_host) | [windmill.lan](http://windmill.lan) | Скрипты, flows и приложения; добавлены PostgreSQL, worker и сервис редактора. [Конфигурация и первый вход](../infra/windmill/README.md). | Конфигурация подготовлена, не запущен |
+| 2 | [Windmill](https://www.windmill.dev/docs/advanced/self_host) | — | Скрипты, flows и приложения. | [Кандидат для сравнения с Dagu](./Bootstrap.md#26-windmill-кандидат) |
 | 2 | [Kandev](https://kandev.ai/docs/docker) | [kandev.lan](http://kandev.lan) | Задачи и работа агентов; подключение реальных агентов — отдельный шаг. | Запланирован |
 | 3 | [Forgejo](https://forgejo.org/docs/latest/admin/installation/docker/) | [forgejo.lan](http://forgejo.lan) | Git, задачи, PR и интерфейс Actions; runner для выполнения Actions подключается отдельно. | Запланирован |
 | 3 | [Semaphore UI](https://semaphoreui.com/docs/admin-guide/installation) | [semaphore.lan](http://semaphore.lan) | Проекты, шаблоны и история запуска инфраструктурных сценариев. | Запланирован |

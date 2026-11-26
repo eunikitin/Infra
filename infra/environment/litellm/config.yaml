@@ -1,5 +1,4 @@
-# Models and MCP servers are added in the Admin UI and stored in PostgreSQL.
-# Never put provider credentials in this tracked file.
+# The OpenTofu gateway stack manages models and persists them in PostgreSQL.
 model_list: []
 
 general_settings:

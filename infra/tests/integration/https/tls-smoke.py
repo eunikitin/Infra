@@ -53,7 +53,6 @@ for host in hosts:
 
 assert request("infra.lan", "/healthz")[0] == 200
 assert request("litellm.lan", "/health/readiness")[0] == 200
-assert request("windmill.lan", "/api/health/status")[0] == 200
 status, headers = request("dagu.lan")
 assert status == 302, ("dagu.lan", status)
 assert "https://" in headers["location"], ("dagu.lan", "Auth redirect lost HTTPS")
@@ -63,7 +62,7 @@ assert "text/html" in headers.get("content-type", ""), "Infisical page did not r
 status, headers = request("infisical.lan", "/api/v1/admin/config")
 assert status == 200, ("Infisical public config", status)
 assert "application/json" in headers.get("content-type", ""), "Infisical config did not return JSON"
-for host in ("infra.lan", "dagu.lan", "infisical.lan", "windmill.lan", "litellm.lan", "grafana.lan"):
+for host in ("infra.lan", "dagu.lan", "infisical.lan", "litellm.lan", "grafana.lan"):
     status, headers = request(host, "/tls-smoke?check=1", tls=False)
     assert status == 308 and headers["location"] == f"https://{host}/tls-smoke?check=1", host
 assert request("grafana.lan")[0] == 503

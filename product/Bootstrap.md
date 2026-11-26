@@ -84,6 +84,34 @@ Nginx проверяет доступ к панели и API Dagu через в�
 
 ## 6. LiteLLM
 
+### [x] Подготавливаем директории и конфигурацию LiteLLM
+
+Bootstrap создаёт каталог `data/litellm/postgres` для состояния. LiteLLM читает конфигурацию из `infra/environment/litellm/`. Docker собирает и ротирует журналы контейнеров. [Конфигурация](../infra/environment/litellm/config.yaml) · [Compose](../infra/compose/services/litellm.yaml)
+
+### [x] Инициализируем секреты LiteLLM в OpenBao
+
+Bootstrap берёт секреты LiteLLM из OpenBao. Пароль PostgreSQL, salt key, данные аварийного входа и секрет OIDC хранятся в `infra/kv/litellm/runtime`, master key — в `infra/kv/litellm/master-key`. Для пустой базы bootstrap создаёт недостающие записи. Для базы с данными требуются её действующие секреты в OpenBao. [Реализация](../infra/services/litellm/automation/src/lib/credentials.ts)
+
+### [x] Запускаем PostgreSQL и LiteLLM
+
+Полный `infra bootstrap` применяет стек OIDC после подтверждения плана, запускает PostgreSQL и LiteLLM через Docker Compose и ждёт успешных проверок `pg_isready` и `/health/readiness` с ответом `db: connected`. [Реализация](../infra/automation/bootstrap/src/startLiteLlm.ts)
+
+### [x] Настраиваем сетевую изоляцию и доступ через Nginx
+
+Адрес `https://litellm.lan` обслуживает Nginx. PostgreSQL доступен только LiteLLM в отдельной внутренней сети. Прокси общается с Nginx по внутренней сети и обращается к провайдерам по отдельной исходящей сети. Порты PostgreSQL и LiteLLM на хосте не опубликованы. [Compose](../infra/compose/services/litellm.yaml) · [Маршрут Nginx](../infra/environment/nginx/conf.d/services.conf)
+
+### [x] Настраиваем авторизацию через Authentik
+
+OpenTofu создаёт в Authentik конфиденциальный OIDC-клиент для LiteLLM и разрешает вход участникам группы `authentik Admins`. LiteLLM сопоставляет её с ролью `proxy_admin`. Вход в UI использует Authorization Code с PKCE, машинные клиенты передают свой виртуальный ключ в `Authorization: Bearer`. [Стек Authentik](../infra/environment/authentik/stacks/litellm/)
+
+### [ ] Настраиваем управление моделями через OpenTofu
+
+Источник конфигурации моделей — параметр `models` в стеке OpenTofu. OpenTofu загружает ключи провайдеров из указанных версий KV в OpenBao и записывает их в LiteLLM через write-only поле. Стек готов, список моделей пока пуст. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars)
+
+### [ ] Настраиваем виртуальные API-ключи
+
+Для каждого потребителя задаём модели, бюджет в USD, период бюджета, лимиты запросов и токенов в минуту. Ключ потребителя хранится в OpenBao и передаётся в LiteLLM через write-only поле. Master key используется для административных операций. Выпуск ключей ждёт списка потребителей и их лимитов. [Конфигурация шлюза](../infra/environment/litellm/stacks/gateway/gateway.auto.tfvars)
+
 ## 7. Kopia
 
 ### [ ] Сохраняем согласованные копии PostgreSQL и снимок Raft и проверяем восстановление

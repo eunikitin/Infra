@@ -1,0 +1,11 @@
+import type { InfraService } from '@infra/core'
+import { bootstrap } from './operations/bootstrap'
+
+export { getLiteLlmCredentials } from './lib/credentials'
+export type { LiteLlmBootstrapResult } from './operations/bootstrap'
+export { bootstrap }
+
+export const service = {
+  name: 'litellm',
+  operations: { bootstrap },
+} satisfies InfraService

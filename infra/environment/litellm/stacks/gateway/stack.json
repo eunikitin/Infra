@@ -1,0 +1,5 @@
+{
+  "configDir": "infra/environment/litellm/stacks/gateway",
+  "dataDir": "data/iac/litellm/gateway",
+  "networks": ["litellm-web", "openbao-web"]
+}

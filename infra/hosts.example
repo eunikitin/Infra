@@ -7,7 +7,6 @@
 
 # Configured applications
 127.0.0.1 dagu.lan
-127.0.0.1 windmill.lan
 127.0.0.1 litellm.lan
 127.0.0.1 authentik.lan
 127.0.0.1 infisical.lan
