@@ -19,6 +19,10 @@ flowchart LR
     B --> C["Исполнение"]
     C --> D["Проверка"]
     D --> E["Интеграция"]
+
+    classDef mitigation stroke:#39966D,stroke-width:2px;
+    class A,B,C,D,E mitigation;
+    linkStyle 0,1,2,3 stroke:#39966D,stroke-width:2px;
 ```
 
 ## Компенсируемая проблема
