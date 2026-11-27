@@ -9,7 +9,7 @@
 - Корневой [compose.yaml](../compose.yaml) сохранён без изменений для прежних команд и сценариев. Модульная альтернатива: [основной стек](../infra/compose/compose.yaml) включает файлы из [infra/compose/services/](../infra/compose/services/), [тестовая сборка](../infra/compose/compose.tests.yaml) добавляет проверки из [infra/compose/tests/](../infra/compose/tests/) с профилем `verification`. Приложение, его БД, worker и инициализаторы описаны вместе. Обе сборки используют проект `infra` и те же данные. Нужен Docker Compose 2.24.0 или новее; примеры команд с `-f` — в [инструкции запуска](../infra/README.md). Конфигурации — в `infra/<service>/` и [infra/services/](../infra/services/), постоянные данные — в `data/<service>/`.
 - Постоянные локальные имена — `<service>.lan`, например `dagu.lan` и `litellm.lan`. Пользователь добавляет их в `hosts` вручную по [готовому списку](../infra/hosts.example); собственный DNS-сервер не используется.
 - Сейчас используем HTTP и публикацию nginx на `127.0.0.1:80`: браузер и Docker находятся на одной машине. Для отдельного сервера нужны его постоянный LAN-IP в `hosts` и публикация nginx на соответствующем интерфейсе.
-- Для Dagu и LiteLLM настроено проксирование; для ещё не подключённых сервисов nginx возвращает `503`, для неизвестного HTTP-имени — `404`. Запись в `hosts` ещё не означает, что приложение запущено.
+- Nginx обслуживает Dagu, LiteLLM и Verdaccio. Для ещё не подключённых сервисов nginx возвращает `503`, для неизвестного HTTP-имени — `404`. Запись в `hosts` ещё не означает, что приложение запущено.
 - Системный `hosts` и настройки Windows пользователь меняет сам. Сервисы запускаются только в Docker; nginx и LiteLLM уже запущены, остальные подключения выполняются отдельно.
 
 ## Волна 1 — nginx и вход по именам
@@ -22,7 +22,7 @@
 
 ## Следующие волны — WebUI
 
-Волны 2–6 — предварительная группировка. Для Dagu из второй волны подготовлены контейнеры и проксирование. LiteLLM из четвёртой волны добавлен и запущен раньше остальных по отдельному решению. Остальные сервисы пока остаются в очереди.
+Волны 2–6 — предварительная группировка. Для Dagu из второй волны подготовлены контейнеры и проксирование. LiteLLM из четвёртой волны добавлен и запущен раньше остальных по отдельному решению. Verdaccio из шестой волны запущен.
 
 | Волна | Инструмент | Локальный адрес | Назначение / условия | Статус |
 | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@
 | 6 | [OpenBao](https://openbao.org/docs/) | [openbao.lan/ui/](https://openbao.lan/ui/) | Хранилище секретов с постоянным Raft и [MCP](../infra/services/openbao-mcp/README.md) на `127.0.0.1:3002/mcp`. [Запуск](../infra/services/openbao/README.md). | Штатные контейнеры; инициализация, unseal, доступы и настройки клиентов выполняются пользователем |
 | 6 | [HashiCorp Vault](https://developer.hashicorp.com/vault/docs) | [vault.lan/ui/](https://vault.lan/ui/) | Хранилище секретов с постоянным Raft и официальным [MCP](../infra/services/vault-mcp/README.md) на `127.0.0.1:3003/mcp`. [Запуск](../infra/services/vault/README.md). | Запущены штатные контейнеры; Vault не инициализирован и sealed, токены и клиенты не настроены |
 | 6 | [Kopia](https://kopia.io/docs/reference/command-line/common/server-start/) | [kopia.lan](http://kopia.lan) | HTML UI серверного режима; для пробы нужен отдельный тестовый репозиторий резервных копий. | Запланирован |
-| 6 | [Verdaccio](https://www.verdaccio.org/docs/what-is-verdaccio/) | [verdaccio.lan](http://verdaccio.lan) | Каталог npm-пакетов. | Запланирован |
+| 6 | [Verdaccio](https://www.verdaccio.org/docs/what-is-verdaccio/) | [verdaccio.lan](https://verdaccio.lan/) | Приватные npm-пакеты `@infra/*`, `@guildmaster/*` и `@fatemystery/*`. | Запущен, вход через `htpasswd` |
 | 6 | [zot](https://zotregistry.dev/latest/admin-guide/admin-getting-started/) | [zot.lan](http://zot.lan) | Каталог OCI-артефактов; нужен полный образ с UI и включённое расширение UI. | Запланирован |
 | 6 | [OWASP ZAP](https://www.zaproxy.org/docs/docker/webswing/) | [zap.lan/zap](http://zap.lan/zap) | Настольный интерфейс в браузере через WebSwing; не отдельное веб-приложение. | Запланирован |
 

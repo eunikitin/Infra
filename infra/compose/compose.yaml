@@ -10,6 +10,7 @@ include:
   - ./services/infisical.yaml
   - ./services/openbao.yaml
   - ./services/vault.yaml
+  - ./services/verdaccio.yaml
 
 services:
   opentofu-state-postgres:
@@ -92,5 +93,7 @@ networks:
   vault-web:
     internal: true
   vault-mcp-client: {}
+  verdaccio-web:
+    internal: true
   verification:
     internal: true

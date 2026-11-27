@@ -12,6 +12,7 @@
 127.0.0.1 infisical.lan
 127.0.0.1 openbao.lan
 127.0.0.1 vault.lan
+127.0.0.1 verdaccio.lan
 
 # Planned applications (nginx returns 503 until they are connected)
 127.0.0.1 kandev.lan
@@ -32,6 +33,5 @@
 127.0.0.1 ntfy.lan
 127.0.0.1 portainer.lan
 127.0.0.1 kopia.lan
-127.0.0.1 verdaccio.lan
 127.0.0.1 zot.lan
 127.0.0.1 zap.lan

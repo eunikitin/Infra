@@ -35,8 +35,10 @@ services:
         aliases: [openbao.lan]
       vault-web:
         aliases: [vault.lan]
+      verdaccio-web:
+        aliases: [verdaccio.lan]
       verification:
-        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, litellm.lan, langfuse.lan, nginx.lan, infra.lan]
+        aliases: [authentik.lan, infisical.lan, openbao.lan, vault.lan, dagu.lan, litellm.lan, langfuse.lan, verdaccio.lan, nginx.lan, infra.lan]
     volumes:
       - type: bind
         source: ../../../data/pki/tls

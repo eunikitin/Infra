@@ -24,15 +24,16 @@ import { startAuthentik } from './startAuthentik'
 import { startLangfuse } from './startLangfuse'
 import { configureLiteLlmGateway, startLiteLlm } from './startLiteLlm'
 import { startOpenBao } from './startOpenBao'
+import { startVerdaccio } from './startVerdaccio'
 import { verifyDaguGateway } from './verifyDaguGateway'
 
-type BootstrapStack = 'pki' | 'litellm' | 'langfuse'
+type BootstrapStack = 'pki' | 'litellm' | 'langfuse' | 'verdaccio'
 
 function validateBootstrapOptions(stack: BootstrapStack | undefined, reauthorize?: string): void {
   if (reauthorize !== undefined && stack !== 'litellm') {
     throw new Error('--reauthorize requires infra bootstrap litellm.')
   }
-  if (stack !== 'langfuse' && (!process.stdin.isTTY || !process.stderr.isTTY)) {
+  if (stack !== 'langfuse' && stack !== 'verdaccio' && (!process.stdin.isTTY || !process.stderr.isTTY)) {
     throw new Error('infra bootstrap requires an interactive terminal to read secrets.')
   }
 }
@@ -40,11 +41,12 @@ function validateBootstrapOptions(stack: BootstrapStack | undefined, reauthorize
 export function registerBootstrapCommand(program: Command): void {
   program
     .command('bootstrap')
-    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu, LiteLLM and Langfuse')
-    .addArgument(new Argument('[stack]', 'Configure PKI, LiteLLM, or Langfuse').choices([
+    .description('Bootstrap OpenTofu state, OpenBao, Nginx, Authentik, Dagu, LiteLLM, Langfuse and Verdaccio')
+    .addArgument(new Argument('[stack]', 'Configure PKI, LiteLLM, Langfuse, or Verdaccio').choices([
       'pki',
       'litellm',
       'langfuse',
+      'verdaccio',
     ]))
     .addOption(new Option('--root <path>', 'Infra repository root (defaults to the current directory)').env('INFRA_ROOT'))
     .addOption(new Option('--reauthorize <account>', 'Sign in again to one ChatGPT account with bootstrap litellm'))
@@ -64,6 +66,17 @@ export function registerBootstrapCommand(program: Command): void {
         const environmentVaultToken = getEnvironmentVariable('OPENBAO_ROOT_TOKEN')?.trim() || getEnvironmentVariable('VAULT_TOKEN')
         const environmentRootCaPassphrase = getEnvironmentVariable('ROOT_CA_PASSPHRASE')
         const context = { rootDir }
+
+        if (stack === 'verdaccio') {
+          const vaultToken = await promptSecret({
+            message: 'OpenBao API token',
+            validate: value => /^\S+$/.test(value?.trim() ?? '')
+              ? undefined
+              : 'Enter a valid OpenBao API token.',
+          }, environmentVaultToken?.trim())
+          await startVerdaccio(context, vaultToken.trim())
+          return
+        }
 
         // OpenTofu
         const postgresPassword = await promptSecret({
@@ -171,6 +184,7 @@ export function registerBootstrapCommand(program: Command): void {
         if (langfuseFailure) {
           throw langfuseFailure.error
         }
+        await startVerdaccio(context, vaultToken)
       }
       catch (error) {
         if (!(error instanceof BootstrapCancelledError)) {

@@ -34,6 +34,7 @@
     "@infra/service-nginx": "workspace:*",
     "@infra/service-openbao": "workspace:*",
     "@infra/service-opentofu-state": "workspace:*",
+    "@infra/service-verdaccio": "workspace:*",
     "commander": "^15.1.0"
   },
   "devDependencies": {

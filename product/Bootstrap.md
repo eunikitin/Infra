@@ -210,11 +210,51 @@ Codex 0.171.0 передаёт по HTTP/SSE полную историю, вкл
 
 ## 17. Verdaccio
 
-### [ ] Подключаем npm-реестр, когда сборке нужен внутренний пакет или кеш зависимостей
+Локальный npm-реестр собственных пакетов проектов Infra. [Документация](https://verdaccio.org/docs/configuration/)
+
+### [x] Подготавливаем директории, конфигурацию и Docker Compose
+
+Конфигурация реестра находится в `infra/environment/verdaccio/`. Пакеты, ключ реестра и файл `htpasswd` хранятся в `data/verdaccio/`. Compose закрепляет версию и digest официального образа и проверяет готовность через `/-/ping`. [Compose](../infra/compose/services/verdaccio.yaml)
+
+### [x] Настраиваем scopes и права доступа
+
+Verdaccio обслуживает `@infra/*`, `@guildmaster/*` и `@fatemystery/*`. Учётная запись `infra-reader` читает пакеты, `infra-publisher` также публикует и удаляет их. Новые scope добавляем одной записью в `packages` со ссылкой на общую политику `*private`. Штатный поиск в UI и npm API показывает локальные пакеты по правам учётной записи. [Конфигурация](../infra/environment/verdaccio/config.yaml) · [Каталог проектов](./ProjectLifecycle.md)
+
+### [x] Настраиваем секреты и авторизацию
+
+Verdaccio использует встроенный `htpasswd` для входа в UI и выдаёт токены для npm и pnpm. Bootstrap создаёт пароли один раз и повторно использует записи `infra/kv/verdaccio/infra-reader` и `infra/kv/verdaccio/infra-publisher` в OpenBao. В `htpasswd` записываются bcrypt-хеши. Самостоятельная регистрация отключена. [Authentication](https://verdaccio.org/docs/authentication/)
+
+### [x] Настраиваем сетевую изоляцию и HTTPS через Nginx
+
+Адрес `https://verdaccio.lan` обслуживает Nginx с сертификатом Infra. Verdaccio подключён только к внутренней сети Nginx и обслуживает собственное хранилище пакетов. Для проверки TLS клиенты используют доверенный корневой CA Infra. [Маршрут Nginx](../infra/environment/nginx/conf.d/services.conf)
+
+### [x] Подключаем к bootstrap и проверяем работу
+
+`infra bootstrap verdaccio` и общий `infra bootstrap` подготавливают данные и учётные записи, запускают Verdaccio и проверяют UI и API по HTTPS. Отдельный запуск использует работающий OpenBao, токен из `OPENBAO_ROOT_TOKEN` или `VAULT_TOKEN` и выпущенный сертификат Infra. [Реализация](../infra/automation/bootstrap/src/startVerdaccio.ts)
+
+Для работы с приватными пакетами используем штатные `npm publish`, `npm install`, `npm unpublish` и соответствующие команды pnpm. [npm unpublish](https://docs.npmjs.com/cli/commands/npm-unpublish/) · [pnpm unpublish](https://pnpm.io/cli/unpublish)
+
+На рабочем реестре проверены HTTPS, поиск в UI и `npm search`. На одноразовом экземпляре с той же конфигурацией проверены публикация и удаление через npm и pnpm, установка пакетов всех трёх scope и отказ читателю в публикации и удалении.
 
 ## 18. zot
 
-### [ ] Подключаем OCI-реестр к CI при появлении первого собственного образа для публикации
+Локальный OCI-реестр для собственных контейнерных образов и OCI-артефактов. [Документация](https://zotregistry.dev/admin-guide/admin-guide/)
+
+### [ ] Подготавливаем директории, конфигурацию и Docker Compose
+
+Конфигурация находится в `infra/environment/zot/`, постоянное хранилище образов и метаданных — в `data/zot/`. Закрепляем версию и digest полного официального образа с поддержкой UI, включаем расширение UI и необходимые ему расширения. Настраиваем healthcheck; отдельную БД не добавляем.
+
+### [ ] Настраиваем секреты и авторизацию
+
+Для UI используем штатный OIDC через Authentik, если он поддерживается выбранной версией и проходит проверку. Настраиваем OIDC-клиент и доступ группы `authentik Admins` через OpenTofu. Для Docker/OCI-клиентов и автоматизации используем поддерживаемый zot способ машинной авторизации. Управляемые секреты храним в OpenBao, при повторном запуске не меняем. Правила доступа к репозиториям задаём в нативной конфигурации zot; анонимную запись запрещаем. [Authentication and Authorization](https://zotregistry.dev/articles/authn-authz/)
+
+### [ ] Настраиваем сетевую изоляцию и HTTPS через Nginx
+
+Публикуем `https://zot.lan` через Nginx с сертификатом Infra. Порт реестра на хосте не публикуем. Проксируем OCI API и UI, учитываем загрузку больших слоёв и длительные запросы. Docker и другие OCI-клиенты должны доверять корневому CA без режима insecure registry.
+
+### [ ] Подключаем к bootstrap и проверяем работу
+
+Добавляем `infra bootstrap zot` и запуск в общий bootstrap. Проверяем готовность UI и API, авторизацию клиента, push и pull пробного образа, совпадение digest, отображение образа в UI и отказ в неавторизованной записи. Повторный bootstrap сохраняет опубликованные артефакты и учётные данные. Подключение конкретных сборок и workflows к реестру выполняем отдельно.
 
 ## 19. Kandev
 

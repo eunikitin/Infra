@@ -21,7 +21,7 @@
 ## 3. Хранение, артефакты и резервирование
 
 - **[Kopia](https://kopia.io/) / [Restic](https://restic.net/)** — резервное копирование, шифрование и восстановление данных.
-- [**Verdaccio**](https://verdaccio.org/) — локальный npm registry и кеширующий прокси.
+- Внутренний npm-реестр для собственных пакетов проектов. [**Verdaccio**](https://verdaccio.org/)
 - [**zot**](https://github.com/project-zot/zot) — локальный OCI registry для контейнерных образов и других OCI-артефактов.
 - [**pgBackRest**](https://pgbackrest.org/) — резервное копирование PostgreSQL, управление WAL и восстановление на заданный момент времени.
 - [**Garage**](https://garagehq.deuxfleurs.fr/) — распределённое S3-совместимое объектное хранилище.

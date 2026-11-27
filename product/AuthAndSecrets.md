@@ -154,7 +154,7 @@ Infisical запускается без обращения к собственн
 | Authentik | Собственный login flow и MFA | Не защищать собственным forward auth |
 | Infisical | General OIDC через Authentik | Self-hosted license и проверка email-домена |
 | Kopia | Прокси и собственная аутентификация | HTTP Basic и repository users сохраняются |
-| Verdaccio | Прокси для UI | Полное OIDC требует выбора и проверки auth plugin |
+| Verdaccio | Встроенный `htpasswd` для UI | Токены Verdaccio для npm и pnpm |
 | zot | Нативный generic OIDC | UI login и OCI client credentials — разные механизмы |
 | OWASP ZAP | Прокси перед WebSwing | Общая desktop-сессия, без персонального RBAC ZAP |
 
@@ -332,10 +332,9 @@ Infisical запускается без обращения к собственн
 
 ### Verdaccio
 
-- **Authentik:** штатная аутентификация — plugin-based, по умолчанию htpasswd. Прокси даёт общий вход к browser UI, но не превращает Authentik identity в npm registry user. Полноценный OIDC требует выбора, проверки совместимости и сопровождения стороннего auth plugin; готовую поддержку core не предполагаем.
-- **Infisical:** npm publish/read tokens, credentials upstream registry и plugin client secret выдаются соответствующим процессам/конфигурации. htpasswd и token-signing material registry — сохраняемое состояние; источник, способ обновления и резервирования определяются выбранным plugin. Tokens CI доставляются в временный npm config без сохранения в Git.
-- **Проверка:** UI закрыт; `npm login`, install и publish работают по native registry auth без HTML/302, анонимная публикация запрещена. Read-only token не публикует пакет, отозванный token не работает. Маршруты npm API защищаются реальной registry auth; исключение их из browser gateway само по себе прав не даёт.
-- **Источники:** [authentication](https://www.verdaccio.org/docs/authentication/), [plugins](https://www.verdaccio.org/docs/plugins/).
+- В UI используется встроенный `htpasswd`. npm и pnpm используют токены Verdaccio. [Authentication](https://verdaccio.org/docs/authentication/)
+- Bootstrap использует пароли `infra-reader` и `infra-publisher` из `infra/kv/verdaccio` в OpenBao. Файл `htpasswd` и ключ реестра сохраняются в `data/verdaccio/`.
+- `infra-reader` может находить и устанавливать приватные пакеты. `infra-publisher` также может публиковать и удалять их. Verdaccio применяет эту политику к UI и npm API. [Конфигурация](../infra/environment/verdaccio/config.yaml)
 
 ### zot
 
