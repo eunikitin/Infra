@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "product/Видение.md",
+                "file": "product/problems/efficiency/PRB-17 Отсутствие объективной оценки эффективности.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Видение"
+              "title": "PRB-17 Отсутствие объективной оценки эффективности"
             }
           }
         ]
@@ -83,7 +83,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 505.5
   },
   "right": {
     "id": "bbdb3a350d0a214b",
@@ -99,7 +99,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "product/Видение.md",
+                "file": "product/problems/efficiency/PRB-17 Отсутствие объективной оценки эффективности.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -118,7 +118,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "product/Видение.md",
+                "file": "product/problems/efficiency/PRB-17 Отсутствие объективной оценки эффективности.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -161,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "product/Видение.md",
+                "file": "product/problems/efficiency/PRB-17 Отсутствие объективной оценки эффективности.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -190,41 +190,40 @@
   },
   "active": "d206f83af1ee9ab1",
   "lastOpenFiles": [
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3477862171",
+    "product/problems/Взаимосвязь проблем.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.929240179",
+    "product/problems/execution/PRB-01 Рост сложности.md",
+    "product/problems/intent/PRB-02 Отсутствие структурированного видения.md",
+    "product/problems/intent/PRB-05 Размывание целей.md",
+    "product/problems/execution/PRB-07 Потеря управляемости исполнения.md",
+    "product/problems/efficiency/PRB-17 Отсутствие объективной оценки эффективности.md",
+    "product/problems/execution/PRB-13 Неопределённость границ полномочий.md",
+    "product/problems/execution/PRB-12 Несогласованность между агентами.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.4137495197",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1591584010",
     "data/authentik/postgres/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3441281578",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.665965862",
+    "product/problems/quality/Индекс.md",
+    "product/problems/oversight/Индекс.md",
+    "product/problems/knowledge/Индекс.md",
+    "product/problems/intent/Индекс.md",
     "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.97536894",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3899261120",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1447607482",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2498272638",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1263570326",
-    "product/Индекс.md",
-    "product/tools/Индекс.md",
-    "product/projects/Индекс.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3433184219",
+    "product/problems/execution/Индекс.md",
+    "product/problems/efficiency/Индекс.md",
+    "product/problems/Индекс.md",
     "product/Видение.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2817851952",
-    "product/methodology/Index.md",
-    "product/projects/model/Проектный модуль.md",
-    "product/projects/model/Идентичность проекта.md",
-    "product/projects/model/Модель проекта.md",
-    "product/projects/Порядок проектирования.md",
-    "product/projects/Концепция.md",
-    "product/methodology/Индекс.md",
-    "product/infra/Индекс.md",
-    "product/tools/Index.md",
-    "product/Index.md",
-    "product/projects/model/ProjectModule.md",
-    "product/infra/Index.md",
-    "product/legacy/workflows/01_ProductWorkflow.md",
-    "product/legacy/roles/Roles.md",
-    "product/projects/model/ProjectIdentity.md",
-    "product/projects/model/Project.md",
-    "product/projects/Concept.md",
-    "product/projects/Порядок Проектирвования.md",
-    "product/projects/Index.md",
-    "product/legacy/Чеклист Подключения Сервиса.md",
-    "product/legacy/Архитектура работы с LLM.md"
+    "product/problems/execution",
+    "product/problems/knowledge/PRB-03 Стихийное формирование документации.md",
+    "product/problems/oversight/PRB-16 Непрозрачность исполнения.md",
+    "product/problems/oversight/PRB-06 Рост трудоёмкости человеческого контроля.md",
+    "product/problems/oversight",
+    "product/problems/knowledge/PRB-04 Накопление информационного шума.md",
+    "product/problems/quality/PRB-15 Накопление технического долга.md",
+    "product/problems/quality/PRB-14 Недостоверность проверки результата.md",
+    "product/problems/quality",
+    "product/problems/knowledge/PRB-09 Неэффективное использование проектных знаний.md",
+    "product/problems/intent/PRB-11 Неспособность выявлять неопределённость.md",
+    "product/problems/intent",
+    "product/problems/knowledge/PRB-10 Нарушение согласованности документации при изменениях.md"
   ]
 }
