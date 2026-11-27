@@ -25,6 +25,12 @@ flowchart LR
     linkStyle 0,1,2,3 stroke:#39966D,stroke-width:2px;
 ```
 
+## Составляющие меры
+
+- [[product/problem-space/mitigations/MIT-04 Ограничение сложности отдельного этапа|MIT-04 — Ограничение сложности отдельного этапа]]
+- [[product/problem-space/mitigations/MIT-05 Промежуточный контроль и коррекция|MIT-05 — Промежуточный контроль и коррекция]]
+- [[product/problem-space/mitigations/MIT-06 Формализация задачи|MIT-06 — Формализация задачи]]
+
 ## Компенсируемая проблема
 
 - [[product/problem-space/problems/PRB-01 Рост трудоёмкости делегирования|PRB-01 — Рост трудоёмкости делегирования]]
