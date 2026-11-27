@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "product/problems/Взаимосвязь проблем.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "mode": "source",
                 "source": false
               },
@@ -99,7 +99,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "product/problems/Взаимосвязь проблем.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -118,7 +118,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "product/problems/Взаимосвязь проблем.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -161,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "product/problems/Взаимосвязь проблем.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -188,43 +188,43 @@
       "bases:Создать новую базу": false
     }
   },
-  "active": "d206f83af1ee9ab1",
+  "active": "b7e7ba4a462e7568",
   "lastOpenFiles": [
-    "data/dagu/data/scheduler/checkpoint.json.tmp.487032825",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1590810165",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.197180320",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2433522288",
-    "product/Видение.md",
-    "product/problems/Взаимосвязь проблем.md",
-    "product/problems/knowledge/PRB-10 Нарушение согласованности документации при изменениях.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3871105433",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1744008906",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1248515585",
     "data/authentik/postgres/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2508415706",
-    "product/problems/knowledge/PRB-09 Неэффективное использование проектных знаний.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.2825546660",
     "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
-    "product/problems/knowledge/PRB-04 Накопление информационного шума.md",
-    "product/problems/knowledge/PRB-03 Стихийное формирование документации.md",
-    "product/problems/efficiency/PRB-17 Отсутствие объективной оценки эффективности.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3537248336",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.929240179",
-    "product/problems/execution/PRB-01 Рост сложности.md",
-    "product/problems/intent/PRB-02 Отсутствие структурированного видения.md",
-    "product/problems/intent/PRB-05 Размывание целей.md",
-    "product/problems/execution/PRB-07 Потеря управляемости исполнения.md",
-    "product/problems/execution/PRB-13 Неопределённость границ полномочий.md",
-    "product/problems/execution/PRB-12 Несогласованность между агентами.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.4137495197",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1591584010",
-    "product/problems/quality/Индекс.md",
-    "product/problems/oversight/Индекс.md",
-    "product/problems/knowledge/Индекс.md",
-    "product/problems/intent/Индекс.md",
-    "product/problems/execution/Индекс.md",
-    "product/problems/efficiency/Индекс.md",
-    "product/problems/Индекс.md",
-    "product/problems/oversight/PRB-16 Непрозрачность исполнения.md",
-    "product/problems/oversight/PRB-06 Рост трудоёмкости человеческого контроля.md",
-    "product/problems/quality/PRB-15 Накопление технического долга.md",
-    "product/problems/quality/PRB-14 Недостоверность проверки результата.md",
-    "product/problems/intent/PRB-11 Неспособность выявлять неопределённость.md"
+    "product/Видение.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3151096993",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.416927592",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3330989859",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1710925326",
+    "data/authentik/postgres/pg_wal/000000010000000000000032",
+    "product/problems/Взаимосвязь проблем.md",
+    "product/problem-space/Взаимосвязь проблем.md",
+    "product/problem-space/Индекс.md",
+    "product/problem-space/problems/PRB-17 Отсутствие объективной оценки эффективности.md",
+    "product/problem-space/problems/Индекс.md",
+    "product/problem-space/problems/PRB-16 Непрозрачность исполнения.md",
+    "product/problem-space/problems/PRB-14 Недостоверность проверки результата.md",
+    "product/problem-space/problems/PRB-13 Неопределённость границ полномочий.md",
+    "product/problem-space/problems/PRB-12 Несогласованность между агентами.md",
+    "product/problem-space/problems/PRB-11 Неспособность выявлять неопределённость.md",
+    "product/problem-space/problems/PRB-09 Неэффективное использование проектных знаний.md",
+    "product/problem-space/problems/PRB-07 Потеря управляемости исполнения.md",
+    "product/problem-space/problems/PRB-06 Рост трудоёмкости человеческого контроля.md",
+    "product/problem-space/problems/PRB-02 Отсутствие структурированного видения.md",
+    "product/problem-space/problems/PRB-01 Рост трудоёмкости делегирования.md",
+    "product/problem-space/degradations/Индекс.md",
+    "product/problem-space/degradations/DEG-05 Накопление технического долга.md",
+    "product/problem-space/degradations/DEG-03 Размывание целей.md",
+    "product/problem-space/degradations/DEG-04 Нарушение согласованности документации при изменениях.md",
+    "product/problem-space/degradations/DEG-02 Накопление информационного шума.md",
+    "product/problem-space/degradations/DEG-01 Стихийное формирование документации.md",
+    "product/problem-space/areas/quality/Индекс.md",
+    "product/problem-space/areas/oversight/Индекс.md",
+    "product/problem-space/areas/knowledge/Индекс.md"
   ]
 }
