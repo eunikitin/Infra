@@ -17,14 +17,14 @@ area: intent
 
 ## Факторы
 
-- [[product/problem-space/factors/FAC-03 Качество исходной информации|FAC-03 — Качество исходной информации]]
-- [[product/problem-space/factors/FAC-04 Полнота существующего контекста|FAC-04 — Полнота существующего контекста]]
+- [[product/problem-space/factors/FAC-03 Качество исходной информации|[FAC-03] Качество исходной информации]]
+- [[product/problem-space/factors/FAC-04 Полнота существующего контекста|[FAC-04] Полнота существующего контекста]]
 
 ## Предполагаемые последствия
 
-- Снижение показателя [[product/problem-space/metrics/MET-01 Качество реализации задачи|MET-01 — Качество реализации задачи]].
-- [[product/problem-space/problems/PRB-18 Ошибочные решения агента|PRB-18 — Ошибочные решения агента]]
+- Снижение [[product/problem-space/metrics/MET-01 Качество реализации задачи|[MET-01] качества реализации задачи]].
+- [[product/problem-space/problems/PRB-18 Ошибочные решения агента|[PRB-18] Ошибочные решения агента]]
 
 ## Компенсирующая мера
 
-- [[product/problem-space/mitigations/MIT-06 Формализация задачи|MIT-06 — Формализация задачи]]
+- [[product/problem-space/mitigations/MIT-06 Формализация задачи|[MIT-06] Формализация задачи]]

@@ -17,8 +17,8 @@ area: knowledge
 
 ## Предполагаемые последствия
 
-- [[product/problem-space/degradations/DEG-03 Размывание целей|DEG-03 — Размывание целей]]
-- [[product/problem-space/problems/PRB-07 Потеря управляемости исполнения|PRB-07 — Потеря управляемости исполнения]]
+- [[product/problem-space/degradations/DEG-03 Размывание целей|[DEG-03] Размывание целей]]
+- [[product/problem-space/problems/PRB-07 Потеря управляемости исполнения|[PRB-07] Потеря управляемости исполнения]]
 
 ## Исследования по теме
 

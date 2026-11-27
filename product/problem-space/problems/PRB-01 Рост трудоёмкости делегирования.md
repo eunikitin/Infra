@@ -17,11 +17,11 @@ area: execution
 
 ## Фактор
 
-- [[product/problem-space/factors/FAC-01 Рост сложности продукта|FAC-01 — Рост сложности продукта]]
+- [[product/problem-space/factors/FAC-01 Рост сложности продукта|[FAC-01] Рост сложности продукта]]
 
 ## Компенсирующая мера
 
-- [[product/problem-space/mitigations/MIT-01 Многофазовая работа|MIT-01 — Многофазовая работа]]
+- [[product/problem-space/mitigations/MIT-01 Многофазовая работа|[MIT-01] Многофазовая работа]]
 
 ## Исследования по теме
 
