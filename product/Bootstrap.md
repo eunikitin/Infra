@@ -116,9 +116,9 @@ OpenTofu создаёт в Authentik конфиденциальный OIDC-кл�
 
 ### [x] Настраиваем виртуальные API-ключи
 
-Ключ `paseo` разрешает вызов публичных групп из каталога. LiteLLM отклоняет запросы с этим ключом к именам и ID отдельных deployments. Декларация сохраняет явные разрешения, версию секрета и лимиты потребителя. [Конфигурация ключей](../infra/environment/litellm/stacks/gateway/keys.auto.tfvars.json)
+Стек `gateway` управляет всеми виртуальными ключами потребителей. Для каждого ключа указываем версию секрета, доступные публичные Routing Groups и при необходимости `langfuse_project`. LiteLLM отклоняет запросы к именам и ID отдельных deployments. Ключи `paseo`, `paseo-infra`, `paseo-fatemystery` и `paseo-guildmaster` перенесены в единый state с сохранением значений OpenBao. Контрольный запрос с каждым ключом выполнился и появился в статистике LiteLLM. [Конфигурация ключей](../infra/environment/litellm/stacks/gateway/keys.auto.tfvars.json)
 
-Секрет `paseo` хранится по пути `kv/litellm/keys/paseo` в namespace `infra` OpenBao. Для нового потребителя `infra bootstrap litellm` создаёт первую версию секрета. При повторном запуске bootstrap использует версию, указанную в `secret_version`. Если эта версия для зарегистрированного ключа недоступна, оператор восстанавливает её в OpenBao. OpenTofu читает значение через ephemeral-ресурс и передаёт его LiteLLM через write-only поле. [Логика bootstrap](../infra/services/litellm/automation/src/lib/virtualKeySecrets.ts) · [Ресурсы OpenTofu](../infra/environment/litellm/stacks/gateway/keys.tf)
+Секрет каждого потребителя хранится по пути `kv/litellm/keys/<потребитель>` в namespace `infra` OpenBao. Для нового потребителя `infra bootstrap litellm` создаёт первую версию секрета. При повторном запуске bootstrap использует версию, указанную в `secret_version`. Если эта версия для зарегистрированного ключа недоступна, оператор восстанавливает её в OpenBao. OpenTofu читает значение через ephemeral-ресурс и передаёт его LiteLLM через write-only поле. [Логика bootstrap](../infra/services/litellm/automation/src/lib/virtualKeySecrets.ts) · [Ресурсы OpenTofu](../infra/environment/litellm/stacks/gateway/keys.tf)
 
 Выдача ключа выполняется отдельно от настройки шлюза. Уполномоченный оператор получает из OpenBao указанную версию ключа конкретного потребителя и передаёт по защищённому каналу только этот виртуальный ключ. Административный токен OpenBao и master key LiteLLM используются на стороне инфраструктуры.
 
@@ -252,7 +252,7 @@ Codex 0.171.0 передаёт по HTTP/SSE полную историю, вкл
 
 ## 27. Langfuse
 
-Следующий этап после LiteLLM. Langfuse собирает трассировки LLM-вызовов и предоставляет данные для анализа качества, задержек и потребления ресурсов. Маршрутизацией по-прежнему управляет LiteLLM.
+Langfuse собирает трассировки LLM-вызовов для анализа качества, задержек и потребления ресурсов. В общем bootstrap последовательно запускаются LiteLLM и Langfuse, затем на работающем шлюзе применяется стек `gateway`. `infra bootstrap litellm` работает независимо от доступности API Langfuse.
 
 ### [x] Подготавливаем директории и конфигурацию Langfuse
 
@@ -272,20 +272,15 @@ Nginx публикует `https://langfuse.lan` с существующей за
 
 Langfuse принимает браузерный вход через штатный OIDC. OpenTofu настраивает приложение, конфиденциальный клиент со строгим callback и привязку к `authentik Admins`. Bootstrap повторно использует секрет из `infra/kv/langfuse/oidc`, а OpenTofu передаёт его Authentik через write-only поле. [Стек Authentik](../infra/environment/authentik/stacks/langfuse/) · [OIDC Langfuse](https://langfuse.com/self-hosting/security/authentication-and-sso#authentik)
 
-Штатная headless-инициализация Langfuse OSS создаёт организацию `infra` и проект `litellm`. При первом входе администраторы Authentik получают роль `ADMIN` в организации. Ingestion API принимает проектные ключи напрямую. API управления организациями, проектами и ключами требует Enterprise. [Headless initialization](https://langfuse.com/self-hosting/administration/headless-initialization) · [Management API](https://langfuse.com/self-hosting/administration/instance-management-api)
+При первом входе администраторы Authentik получают роль `ADMIN` в организации `infra`. `infra bootstrap langfuse` создаёт проекты из каталога через штатную headless-инициализацию Langfuse OSS. Каждый проект получает собственные ingestion-ключи в `infra/kv/langfuse/projects/<id>`. Bootstrap сверяет зарегистрированный проект и проверяет ключи через API. При потере записи для существующего проекта или рассогласовании ключей оператор восстанавливает исходную пару. Исторический проект `LiteLLM` сохранён вместе с трассами. [Каталог проектов](../infra/environment/langfuse/projects.json) · [Headless initialization](https://langfuse.com/self-hosting/administration/headless-initialization)
 
 ### [ ] Настраиваем экспорт телеметрии LiteLLM в Langfuse
 
-- Инициализируем ключи ingestion API в `infra/kv/langfuse/litellm` при подключении LiteLLM и повторно используем существующую запись OpenBao. Langfuse регистрирует эту пару в проекте через штатную headless-инициализацию.
-- Используем штатную интеграцию OpenTelemetry v2 с экспортом в Langfuse. Проверяем параметры конфигурации на установленной версии LiteLLM. [Интеграция LiteLLM](https://docs.litellm.ai/docs/observability/langfuse_integration)
-- Логируем содержимое запросов и ответов Responses API, результаты вызовов, ошибки и задержки. Не передаём OAuth-токены, API-ключи, заголовки авторизации и другие инфраструктурные секреты.
-- Сохраняем идентификатор запроса для сопоставления трассировки с журналом LiteLLM и идентификатор сессии, если клиент его передаёт.
-- Различаем публичную Routing Group, фактический deployment (имя и ID), источник, провайдера, upstream-модель и потребителя виртуального ключа.
-- Фиксируем запрошенный и фактически применённый Reasoning Effort, входные, кешированные, выходные и reasoning-токены, время до первого токена и расчётную стоимость. Не суммируем повторно подкатегории токенов.
-- Фиксируем повторные попытки, ошибки отдельных deployments и переключение источников в рамках одного запроса.
-- Сначала проверяем штатный экспорт. Недостающие данные добавляем только после подтверждения пробелов, через поддерживаемые механизмы расширения LiteLLM, единообразно для всех источников и провайдеров. Не изменяем архитектуру маршрутизации.
+Проект определяется по предъявленному виртуальному ключу LiteLLM. Стек `gateway` передаёт ingestion-пару из OpenBao в именованные credentials LiteLLM через write-only поле и указывает эти credentials в настройке `langfuse_otel` ключа. OpenTelemetry v2 отправляет трассировку по внутренней сети. Проект выбирает `langfuse_project` в декларации ключа. Без привязки или до инициализации пары для нового проекта LiteLLM сохраняет запросы в собственной статистике, а экспорт для ключа пуст. [Ресурсы шлюза](../infra/environment/litellm/stacks/gateway/langfuse.tf) · [Интеграция LiteLLM](https://docs.litellm.ai/docs/observability/langfuse_integration)
 
-`infra bootstrap litellm` включает `langfuse_otel` с OpenTelemetry v2 и отправляет наблюдения вызовов моделей по внутренней сети. Режим `llm_only` исключает HTTP-спаны, в которых могут оказаться секреты из query string. Потоковый `/v1/responses` с ключом Paseo подтвердил вход, выход, ID вызова и сессии, модель, провайдера, потребителя, токены, стоимость и время до первого токена. Для приёмки остаются имя и ID deployment, источник, запрошенный и применённый Reasoning Effort и история попыток с переключениями. [Конфигурация LiteLLM](../infra/environment/litellm/config.yaml) · [Compose](../infra/compose/services/litellm.yaml)
+Project соответствует проекту разработки, Session — сессии агента, Trace — запросу или связанной операции, Observation — отдельной операции. Метаданные уточняют источник телеметрии, потребителя, модель и провайдера. Для проектных ключей штатный экспорт исключает спаны PostgreSQL и Redis. В проверенных трассах HTTP-запрос был `SPAN`, вызовы модели — `GENERATION`. Один успешный вызов содержал токены и стоимость, неуспешная попытка с HTTP 429 имела нулевой расход.
+
+Запросы к `/v1/responses` с тремя проектными ключами появились только в своих проектах. Запрос с общим ключом `paseo` появился только в статистике LiteLLM. Повторный план стека `gateway` пуст. Трассы содержат ID вызова и сессии, потребителя, Routing Group, провайдера, upstream-модель, ввод и вывод, вызов и результат инструмента, токены, стоимость и время до первого токена в потоковом ответе. Для приёмки остаются фактические имя и ID deployment, источник, Reasoning Effort, детализация попыток и видимость спанов авторизации и маршрутизации. Имя успешного deployment и источник сейчас определяются по ID из статистики LiteLLM и каталога шлюза. [Конфигурация LiteLLM](../infra/environment/litellm/config.yaml) · [Compose](../infra/compose/services/litellm.yaml)
 
 ### [ ] Проверяем интеграцию на реальных запросах из Paseo
 

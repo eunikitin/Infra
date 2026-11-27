@@ -127,3 +127,110 @@ index aff90cd..e030a08 100644
  }
  
  // Key represents a LiteLLM API key.
+@@ -143,6 +146,7 @@
+ 	MaxBudget                *float64               `json:"max_budget,omitempty"`
+ 	UserID                   string                 `json:"user_id,omitempty"`
+ 	TeamID                   string                 `json:"team_id,omitempty"`
++	clearTeam                bool
+ 	MaxParallelRequests      *int                   `json:"max_parallel_requests,omitempty"`
+ 	Metadata                 map[string]interface{} `json:"metadata,omitempty"`
+ 	TPMLimit                 *int                   `json:"tpm_limit,omitempty"`
+diff --git a/litellm/client.go b/litellm/client.go
+--- a/litellm/client.go
++++ b/litellm/client.go
+@@ -165,6 +165,10 @@
+ 		"model_max_budget": key.ModelMaxBudget,
+ 		"blocked":          key.Blocked,
+ 	}
++	// The proxy treats an empty string as omission and null as detachment.
++	if key.clearTeam {
++		updateData["team_id"] = nil
++	}
+ 
+ 	// The proxy keeps the stored metadata only when the field is absent, so nil means omit.
+ 	if key.Metadata != nil {
+diff --git a/litellm/resource_key.go b/litellm/resource_key.go
+--- a/litellm/resource_key.go
++++ b/litellm/resource_key.go
+@@ -7,3 +7,4 @@
+ 	"fmt"
+ 	"log"
++	"maps"
+ 	"slices"
+@@ -287,4 +288,9 @@
+ 	key := &Key{}
+ 	mapResourceDataToKey(d, key)
++	metadata, err := configuredKeyMetadata(key.Metadata)
++	if err != nil {
++		return diag.FromErr(err)
++	}
++	key.Metadata = metadata
+ 	// A config-supplied key value becomes the key itself; when absent the
+ 	// proxy generates one. Write-only attributes are invisible to d.Get in
+@@ -384,6 +390,7 @@
+ 	}
+ 	key.Metadata = metadata
+ 
++	key.clearTeam = d.HasChange("team_id") && key.TeamID == ""
+ 	if _, err := c.UpdateKey(key); err != nil {
+ 		return failedKeyUpdate(ctx, d, m, err)
+ 	}
+@@ -479,4 +486,23 @@
+ 	}
+ 	oldDeclared, newDeclared := d.GetChange("metadata")
+-	return mergeKeyMetadata(current.Metadata, oldDeclared.(map[string]interface{}), newDeclared.(map[string]interface{})), nil
++	metadata, err := configuredKeyMetadata(newDeclared.(map[string]interface{}))
++	if err != nil {
++		return nil, err
++	}
++	return mergeKeyMetadata(current.Metadata, oldDeclared.(map[string]interface{}), metadata), nil
++}
++
++// LiteLLM expects an array of objects although the provider stores metadata as strings.
++func configuredKeyMetadata(metadata map[string]interface{}) (map[string]interface{}, error) {
++	encoded, ok := metadata["logging"].(string)
++	if !ok {
++		return metadata, nil
++	}
++	var logging []map[string]interface{}
++	if err := json.Unmarshal([]byte(encoded), &logging); err != nil || logging == nil {
++		return nil, errors.New("key metadata.logging must be a JSON array of objects")
++	}
++	configured := maps.Clone(metadata)
++	configured["logging"] = logging
++	return configured, nil
+ }
+@@ -488,8 +514,19 @@
+ 	result := make(map[string]interface{}, len(declared))
+ 	for k := range declared {
+-		if v, ok := server[k]; ok {
+-			result[k] = v
+-		}
++		value, ok := server[k]
++		if !ok {
++			continue
++		}
++		if k == "logging" {
++			if _, isString := value.(string); !isString {
++				encoded, err := json.Marshal(value)
++				if err != nil {
++					continue
++				}
++				value = string(encoded)
++			}
++		}
++		result[k] = value
+ 	}
+ 	return result
+ }
+@@ -611,9 +648,7 @@
+ 	if key.UserID != "" {
+ 		d.Set("user_id", key.UserID)
+ 	}
+-	if key.TeamID != "" {
+-		d.Set("team_id", key.TeamID)
+-	}
++	d.Set("team_id", key.TeamID)
+ 	if key.MaxParallelRequests != nil {
+ 		d.Set("max_parallel_requests", *key.MaxParallelRequests)
+ 	}

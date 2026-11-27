@@ -11,7 +11,7 @@ COPY provider.patch /tmp/provider.patch
 RUN git apply /tmp/provider.patch
 COPY resource_routing_groups.go litellm/resource_routing_groups.go
 
-ARG PROVIDER_VERSION=1.111.0-infra.1
+ARG PROVIDER_VERSION=1.111.0-infra.3
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH}" GOTOOLCHAIN=local go build -mod=readonly -trimpath -buildvcs=false \
     -o "/mirror/registry.terraform.io/berriai/litellm/${PROVIDER_VERSION}/linux_${TARGETARCH}/terraform-provider-litellm_v${PROVIDER_VERSION}" . \

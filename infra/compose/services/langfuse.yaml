@@ -28,10 +28,6 @@ services:
       LANGFUSE_INIT_ORG_NAME: Infra
       LANGFUSE_DEFAULT_ORG_ID: *langfuse-org-id
       LANGFUSE_DEFAULT_ORG_ROLE: ADMIN
-      LANGFUSE_INIT_PROJECT_ID: litellm
-      LANGFUSE_INIT_PROJECT_NAME: LiteLLM
-      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: "${INFRA_LANGFUSE_PROJECT_PUBLIC_KEY:-}"
-      LANGFUSE_INIT_PROJECT_SECRET_KEY: "${INFRA_LANGFUSE_PROJECT_SECRET_KEY:-}"
     depends_on:
       langfuse-postgres:
         condition: service_healthy

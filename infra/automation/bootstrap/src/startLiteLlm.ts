@@ -1,5 +1,4 @@
 import type { OpenTofuStateOptions } from '@infra/opentofu'
-import type { LangfuseProjectKeys } from '@infra/service-langfuse'
 import type { ChatGptAuthDeployment } from '@infra/service-litellm'
 import type { Buffer } from 'node:buffer'
 import type { IncomingMessage } from 'node:http'
@@ -12,7 +11,7 @@ import { json } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
 import { rootCaPemPath } from '@infra/env-openbao'
 import { initializeStack, listStackResourceAddresses, readStackOutput } from '@infra/opentofu'
-import { getLangfuseProjectKeys } from '@infra/service-langfuse'
+import { readLangfuseIngestionProjects } from '@infra/service-langfuse'
 import { authorizeChatGptAccounts, ensureLiteLlmVirtualKeySecrets, getLiteLlmCredentials, bootstrap as prepareLiteLlm } from '@infra/service-litellm'
 import { isRecord } from '@infra/service-openbao'
 import authentikLiteLlmStack from '../../../environment/authentik/stacks/litellm/stack.json' with { type: 'json' }
@@ -21,7 +20,6 @@ import { AUTHENTIK_URL, OPEN_BAO_URL } from './configs/urls.config'
 import { BootstrapCancelledError } from './errors/BootstrapCancelled.error'
 import { applyApprovedStackPlan } from './helpers/applyApprovedStackPlan'
 import { startComposeService } from './helpers/startComposeService'
-import { startLangfuse } from './startLangfuse'
 
 async function readGatewayResponse(ca: Buffer, path: string, timeout: number, masterKey?: string): Promise<unknown> {
   const headers: Record<string, string> = { Host: 'litellm.lan' }
@@ -61,10 +59,9 @@ async function verifyLiteLlmGateway(ca: Buffer): Promise<void> {
   throw new Error('LiteLLM did not report a healthy gateway and connected database through https://litellm.lan/health/readiness.')
 }
 
-async function startLiteLlm(
+export async function startLiteLlm(
   state: OpenTofuStateOptions,
   vaultToken: string,
-  projectKeys: LangfuseProjectKeys,
   authentikToken?: string,
 ): Promise<string> {
   const context = { rootDir: state.rootDir }
@@ -92,8 +89,6 @@ async function startLiteLlm(
       INFRA_LITELLM_UI_USERNAME: credentials.ui_username,
       INFRA_LITELLM_UI_PASSWORD: credentials.ui_password,
       INFRA_LITELLM_OIDC_CLIENT_SECRET: credentials.oidc_client_secret,
-      INFRA_LANGFUSE_PROJECT_PUBLIC_KEY: projectKeys.publicKey,
-      INFRA_LANGFUSE_PROJECT_SECRET_KEY: projectKeys.secretKey,
     },
   })
   return credentials.master_key
@@ -273,31 +268,29 @@ async function publishCodexCatalog(state: OpenTofuStateOptions): Promise<void> {
 export async function configureLiteLlmGateway(
   state: OpenTofuStateOptions,
   vaultToken: string,
-  {
-    authentikToken,
-    reauthorize,
-  }: { authentikToken?: string, reauthorize?: string } = {},
+  masterKey: string,
+  reauthorize?: string,
 ): Promise<void> {
   const { rootDir } = state
   const configDir = join(rootDir, liteLlmGatewayStack.configDir)
   const ca = await readFile(join(rootDir, rootCaPemPath))
   const accounts = await readChatGptAccounts(join(configDir, 'gateway.auto.tfvars.json'))
-  const projectKeys = await getLangfuseProjectKeys(state, vaultToken, true)
-  if (!projectKeys) {
-    throw new Error('Could not initialize Langfuse project keys for LiteLLM.')
-  }
-  await startLangfuse(state, vaultToken, { authentikToken, projectKeys })
-  const masterKey = await startLiteLlm(state, vaultToken, projectKeys, authentikToken)
   await initializeStack(liteLlmGatewayStack, state)
   const addresses = await listStackResourceAddresses(liteLlmGatewayStack, state)
   const managedConsumers = new Set<string>()
+  const managedProjects = new Set<string>()
   for (const address of addresses ?? []) {
     const consumer = /^litellm_key\.consumer\["([^"/]+)\/v\d+"\]$/.exec(address)?.[1]
     if (consumer !== undefined) {
       managedConsumers.add(consumer)
     }
+    const project = /^litellm_credential\.ingestion\["([^"]+)"\]$/.exec(address)?.[1]
+    if (project !== undefined) {
+      managedProjects.add(project)
+    }
   }
   await ensureLiteLlmVirtualKeySecrets({ rootDir }, vaultToken, join(configDir, 'keys.auto.tfvars.json'), managedConsumers)
+  const projects = await readLangfuseIngestionProjects(state, vaultToken, managedProjects)
   const authorize = async (): Promise<void> => {
     if (!await authorizeChatGptAccounts({ rootDir }, accounts, { reauthorize })) {
       throw new BootstrapCancelledError()
@@ -306,7 +299,9 @@ export async function configureLiteLlmGateway(
   const applied = await applyApprovedStackPlan('LiteLLM gateway stack', liteLlmGatewayStack, state, {
     VAULT_ADDR: OPEN_BAO_URL,
     VAULT_TOKEN: vaultToken,
-  }, {}, authorize)
+  }, {
+    TF_VAR_langfuse_projects: JSON.stringify(projects),
+  }, authorize)
   if (!applied) {
     await authorize()
   }

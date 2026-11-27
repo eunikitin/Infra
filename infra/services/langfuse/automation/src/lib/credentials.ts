@@ -1,6 +1,6 @@
 import type { OperationContext } from '@infra/core'
 import { execFile } from 'node:child_process'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { createSecret, isRecord, readSecret } from '@infra/service-openbao'
@@ -8,12 +8,6 @@ import { createSecret, isRecord, readSecret } from '@infra/service-openbao'
 const executeFile = promisify(execFile)
 const runtimePath = 'kv/data/langfuse/runtime'
 const oidcPath = 'kv/data/langfuse/oidc'
-const projectKeysPath = 'kv/data/langfuse/litellm'
-
-export interface LangfuseProjectKeys {
-  publicKey: string
-  secretKey: string
-}
 
 function credential(data: Record<string, unknown>, name: string, format?: RegExp): string {
   const value = data[name]
@@ -109,25 +103,4 @@ export async function getLangfuseOidcClientSecret(
   return credential(existing ?? await createSecret(vault, oidcPath, {
     client_secret: generateSecret(),
   }), 'client_secret')
-}
-
-export async function getLangfuseProjectKeys(
-  context: OperationContext,
-  vaultToken: string,
-  initialize = false,
-): Promise<LangfuseProjectKeys | undefined> {
-  const vault = { ...context, namespace: 'infra', vaultToken }
-  let record = await readSecret(vault, projectKeysPath)
-  if (!record && initialize) {
-    record = await createSecret(vault, projectKeysPath, {
-      public_key: `pk-lf-${randomUUID()}`,
-      secret_key: `sk-lf-${randomUUID()}`,
-    })
-  }
-  if (record) {
-    return {
-      publicKey: credential(record, 'public_key', /^pk-lf-\S+$/),
-      secretKey: credential(record, 'secret_key', /^sk-lf-\S+$/),
-    }
-  }
 }

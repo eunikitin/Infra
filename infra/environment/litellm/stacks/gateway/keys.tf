@@ -1,13 +1,10 @@
 variable "virtual_keys" {
-  description = "Inference credentials keyed by consumer, with access to public model groups and usage limits."
+  description = "Inference credentials keyed by consumer, with access to public model groups and an optional Langfuse project."
   type = map(object({
     secret_version   = number
     models           = optional(set(string), [])
     all_model_groups = optional(bool, false)
-    max_budget       = number
-    budget_duration  = string
-    rpm_limit        = number
-    tpm_limit        = number
+    langfuse_project = optional(string)
   }))
   nullable = false
 
@@ -33,11 +30,9 @@ variable "virtual_keys" {
   validation {
     condition = alltrue([
       for key in values(var.virtual_keys) :
-      key.max_budget > 0 && trimspace(key.budget_duration) != "" &&
-      key.rpm_limit > 0 && key.rpm_limit == floor(key.rpm_limit) &&
-      key.tpm_limit > 0 && key.tpm_limit == floor(key.tpm_limit)
+      key.langfuse_project == null ? true : contains(keys(var.langfuse_projects), key.langfuse_project)
     ])
-    error_message = "Each consumer requires a positive budget, a budget period, and positive integer RPM and TPM limits."
+    error_message = "Each Langfuse project assigned to a consumer must be declared in the project catalog."
   }
 }
 
@@ -46,7 +41,12 @@ locals {
   # version so an ordinary apply cannot silently rotate it in place.
   consumer_keys = {
     for consumer, key in var.virtual_keys :
-    "${consumer}/v${key.secret_version}" => merge(key, { consumer = consumer })
+    "${consumer}/v${key.secret_version}" => merge(key, {
+      consumer = consumer
+      export_to_langfuse = key.langfuse_project == null ? false : contains(
+        keys(local.langfuse_ingestion_projects), key.langfuse_project
+      )
+    })
   }
 }
 
@@ -61,14 +61,19 @@ ephemeral "vault_kv_secret_v2" "consumer" {
 resource "litellm_key" "consumer" {
   for_each = local.consumer_keys
 
-  key             = regex("^sk-[A-Za-z0-9_-]{32,}$", ephemeral.vault_kv_secret_v2.consumer[each.key].data["value"])
-  key_alias       = each.value.consumer
-  key_type        = "llm_api"
-  models          = sort(tolist(each.value.all_model_groups ? local.public_groups : each.value.models))
-  max_budget      = each.value.max_budget
-  budget_duration = each.value.budget_duration
-  rpm_limit       = each.value.rpm_limit
-  tpm_limit       = each.value.tpm_limit
+  key       = regex("^sk-[A-Za-z0-9_-]{32,}$", ephemeral.vault_kv_secret_v2.consumer[each.key].data["value"])
+  key_alias = each.value.consumer
+  key_type  = "llm_api"
+  models    = sort(tolist(each.value.all_model_groups ? local.public_groups : each.value.models))
+  team_id   = each.value.export_to_langfuse ? litellm_team.langfuse[each.value.langfuse_project].id : null
+  metadata = {
+    logging = each.value.export_to_langfuse ? jsonencode([{
+      callback_name           = "langfuse_otel"
+      callback_type           = "success_and_failure"
+      litellm_credential_name = litellm_credential.ingestion[each.value.langfuse_project].credential_name
+      callback_vars           = { excluded_services = "postgres,redis" }
+    }]) : "[]"
+  }
 
   depends_on = [litellm_routing_groups.gateway]
 

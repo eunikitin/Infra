@@ -39,10 +39,9 @@ provider "registry.opentofu.org/hashicorp/vault" {
 }
 
 provider "registry.terraform.io/berriai/litellm" {
-  version     = "1.111.0-infra.1"
-  constraints = "1.111.0-infra.1"
+  version     = "1.111.0-infra.3"
+  constraints = "1.111.0-infra.3"
   hashes = [
-    "h1:Pup48AQOBt/7tmG6UjHfraFXibBYAMEUIdPDx3ekaUg=",
-    "h1:bb4ymX0nKbbdGdcMcSsm5FVNfcSvpZd8euprR2vIW7w=",
+    "h1:TnBcCtE2mHXpKurf1wbXxmZa2S4UcoA0SpXxRZuKS48=",
   ]
 }

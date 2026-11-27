@@ -5,6 +5,7 @@ litellm_settings:
   callbacks: [langfuse_otel]
 
 router_settings:
+  cooldown_time: 900
   optional_pre_call_checks:
     - encrypted_content_affinity
 
