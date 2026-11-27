@@ -22,6 +22,7 @@ area: knowledge
 - [[product/problem-space/degradations/DEG-03 Размывание целей|DEG-03 — Размывание целей]]
 - [[product/problem-space/problems/PRB-06 Рост трудоёмкости человеческого контроля|PRB-06 — Рост трудоёмкости человеческого контроля]]
 - [[product/problem-space/problems/PRB-07 Потеря управляемости исполнения|PRB-07 — Потеря управляемости исполнения]]
+- [[product/problem-space/problems/PRB-18 Ошибочные решения агента|PRB-18 — Ошибочные решения агента]] — предполагаемое последствие
 
 ## Исследования по теме
 
