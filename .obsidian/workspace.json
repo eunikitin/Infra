@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "product/problem-space/Взаимосвязь проблем.md",
+                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Взаимосвязь проблем"
+              "title": "PRB-12 Несогласованность между агентами"
             }
           }
         ]
@@ -99,7 +99,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "product/problem-space/Взаимосвязь проблем.md",
+                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -118,7 +118,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "product/problem-space/Взаимосвязь проблем.md",
+                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -161,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "product/problem-space/Взаимосвязь проблем.md",
+                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -190,41 +190,41 @@
   },
   "active": "85d8c15bc726cdbe",
   "lastOpenFiles": [
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2616490504",
+    "product/Чеклист Подключения Сервиса.md",
+    "product/Архитектура работы с LLM.md",
+    "product/Аналоги и архитектурные ориентиры Infra.md",
+    "product/Автоматизированная ИИ разработка процессы роли и документы.md",
+    "product/WorkflowDescription.md",
+    "product/TextLint.md",
+    "product/Stack.md",
+    "product/Services.md",
+    "product/Problem.md",
+    "product/InfrastructureAutomation.md",
+    "product/GSDWorkflow.md",
+    "product/Bootstrap.md",
+    "product/AuthAndSecrets.md",
+    "product/workflows/01_ProductWorkflow.md",
+    "product/workflows",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.916480439",
+    "product/roles/Roles.md",
+    "product/roles",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.132790218",
+    "data/authentik/postgres/base/16384/18137_fsm",
     "data/authentik/postgres/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1740922003",
+    "data/litellm/postgres/18/docker/pg_wal/000000010000000000000019",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.382150321",
     "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
-    "product/entities/problems/PRB-01 Рост трудоёмкости делегирования.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3580360863",
+    "product2/Методологии.md",
     "product/problem-space/Взаимосвязь проблем.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.186092661",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2519512011",
+    "product/entities/problems/PRB-01 Рост трудоёмкости делегирования.md",
     "product/entities/problems/PRB-07 Потеря управляемости исполнения.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2966158060",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.496421060",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.622343982",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.404786814",
     "product/entities/mitigations/MIT-04 Декомпозиция работы.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.4048515606",
     "product/entities/mitigations/MIT-07 Автоматизация декомпозиции.md",
     "product/entities/factors/FAC-05 Делегирование большого объёма работы без ручной декомпозиции.md",
     "product/entities/goals/GOAL-1 Сокращение усилий для достижения необходимого результата.md",
     "product/Видение.md",
     "product/entities/goals/GOAL-11 Делегирование сложных задач без ручной декомпозиции.md",
-    "product/entities/metrics/MET-04 Продолжительность выполнения задачи.md",
-    "product/entities/metrics/MET-01 Качество реализации задачи.md",
-    "product/entities/metrics/Индекс.md",
-    "product/entities/metrics/MET-02 Трудоёмкость человеческого участия.md",
-    "product/entities/Индекс.md",
-    "product/entities/goals/Индекс.md",
-    "product/entities/areas/quality/Индекс.md",
-    "product/entities/areas/oversight/Индекс.md",
-    "product/entities/areas/execution/Индекс.md",
-    "product/entities/areas/knowledge/Индекс.md",
-    "product/entities/areas/intent/Индекс.md",
-    "product/entities/areas/efficiency/Индекс.md",
-    "product/entities/degradations/Индекс.md",
-    "product/entities/degradations/DEG-05 Накопление технического долга.md",
-    "product/entities/degradations/DEG-04 Нарушение согласованности документации при изменениях.md",
-    "product/entities/degradations/DEG-03 Размывание целей.md"
+    "product/entities/metrics/MET-04 Продолжительность выполнения задачи.md"
   ]
 }
