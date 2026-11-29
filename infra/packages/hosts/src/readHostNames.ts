@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { isIP } from 'node:net'
 
 export async function readHostNames(hostsPath: string): Promise<string[]> {
-  const contents = await readFile(hostsPath, 'utf8')
+  return parseHostNames(await readFile(hostsPath, 'utf8'), hostsPath)
+}
+
+export function parseHostNames(contents: string, source: string): string[] {
   const hostNames: string[] = []
   for (const [index, rawLine] of contents.split(/\r?\n/).entries()) {
     const line = rawLine.split('#', 1)[0].trim()
@@ -11,7 +14,7 @@ export async function readHostNames(hostsPath: string): Promise<string[]> {
     }
     const [address, ...aliases] = line.split(/\s+/)
     if (!isIP(address) || !aliases.length) {
-      throw new Error(`Expected an IP address and host names at ${hostsPath}:${index + 1}.`)
+      throw new Error(`Expected an IP address and host names at ${source}:${index + 1}.`)
     }
     hostNames.push(...aliases)
   }

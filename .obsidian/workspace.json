@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
+                "file": "product/Архитектура конфигурации сервисов.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "PRB-12 Несогласованность между агентами"
+              "title": "Архитектура конфигурации сервисов"
             }
           }
         ]
@@ -99,7 +99,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -118,7 +118,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -161,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "product/entities/problems/PRB-12 Несогласованность между агентами.md",
+                "file": "product/problem-space/Взаимосвязь проблем.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -190,6 +190,31 @@
   },
   "active": "85d8c15bc726cdbe",
   "lastOpenFiles": [
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1631399225",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1371369340",
+    "product/problem-space/Взаимосвязь проблем.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3749488099",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3979151703",
+    "data/authentik/postgres/pg_logical/replorigin_checkpoint.tmp",
+    "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.2854864565",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3447962449",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1765567454",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.78269660",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.525313600",
+    "product/Оценка смысловой плотности текста.md",
+    "product/Методологии.md",
+    "product/entities/problems/PRB-12 Несогласованность между агентами.md",
+    "product/ROADMAP.md",
+    "product/Возможности Langfuse.md",
+    "infra/services/langfuse/SERVICE.md",
+    "infra/services/authentik/SERVICE.md",
+    "infra/services/openbao/SERVICE.md",
+    "infra/services/verdaccio/SERVICE.md",
+    "product/Архитектура конфигурации сервисов.md",
+    "product/Жизненный цикл продукта.md",
+    "product/Карта инженерных практик.md",
+    "product/Клиент инфраструктуры.md",
     "product/Чеклист Подключения Сервиса.md",
     "product/Архитектура работы с LLM.md",
     "product/Аналоги и архитектурные ориентиры Infra.md",
@@ -200,31 +225,6 @@
     "product/Services.md",
     "product/Problem.md",
     "product/InfrastructureAutomation.md",
-    "product/GSDWorkflow.md",
-    "product/Bootstrap.md",
-    "product/AuthAndSecrets.md",
-    "product/workflows/01_ProductWorkflow.md",
-    "product/workflows",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.916480439",
-    "product/roles/Roles.md",
-    "product/roles",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.132790218",
-    "data/authentik/postgres/base/16384/18137_fsm",
-    "data/authentik/postgres/pg_logical/replorigin_checkpoint.tmp",
-    "data/litellm/postgres/18/docker/pg_wal/000000010000000000000019",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.382150321",
-    "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3580360863",
-    "product2/Методологии.md",
-    "product/problem-space/Взаимосвязь проблем.md",
-    "product/entities/problems/PRB-01 Рост трудоёмкости делегирования.md",
-    "product/entities/problems/PRB-07 Потеря управляемости исполнения.md",
-    "product/entities/mitigations/MIT-04 Декомпозиция работы.md",
-    "product/entities/mitigations/MIT-07 Автоматизация декомпозиции.md",
-    "product/entities/factors/FAC-05 Делегирование большого объёма работы без ручной декомпозиции.md",
-    "product/entities/goals/GOAL-1 Сокращение усилий для достижения необходимого результата.md",
-    "product/Видение.md",
-    "product/entities/goals/GOAL-11 Делегирование сложных задач без ручной декомпозиции.md",
-    "product/entities/metrics/MET-04 Продолжительность выполнения задачи.md"
+    "product/GSDWorkflow.md"
   ]
 }

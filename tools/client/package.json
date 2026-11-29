@@ -1,0 +1,38 @@
+{
+  "name": "@infra/client",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Synchronize a Windows workstation with Infra",
+  "license": "MIT",
+  "bin": {
+    "infra-client": "./dist/index.mjs"
+  },
+  "files": [
+    "dist",
+    "bootstrap.ps1"
+  ],
+  "engines": {
+    "node": ">=24.6.0"
+  },
+  "os": ["win32"],
+  "publishConfig": {
+    "registry": "https://verdaccio.lan/"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "prepack": "pnpm --filter @infra/client... build",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@infra/hosts": "workspace:*",
+    "@types/node": "^26.6.6",
+    "@types/proper-lockfile": "^4.1.4",
+    "commander": "^15.1.0",
+    "proper-lockfile": "^4.1.2",
+    "publint": "^0.3.25",
+    "smol-toml": "^1.4.2",
+    "tsdown": "^0.23.7",
+    "typescript": "^6.0.3"
+  }
+}
