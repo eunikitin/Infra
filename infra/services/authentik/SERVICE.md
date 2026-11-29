@@ -26,7 +26,7 @@ flowchart TD
     B["Базовые настройки"] --> G
     G --> T["OpenTofu-стеки"]
     T --> A["Authentik API"]
-    O["OpenBao / Secret References"] --> T
+    O["OpenBao / декларации секретов"] --> T
     O --> S["Authentik server / worker"]
     A --> S
     S --> D["PostgreSQL и storage"]
@@ -152,7 +152,7 @@ const provider = authentik.provider({
   name: 'FateMystery',
   clientType: 'confidential',
   clientId: 'fatemystery',
-  clientSecret: oidcSecret.fields.clientSecret,
+  credentials: oidcSecret,
   redirectUris: [
     'https://fatemystery.lan/api/auth/callback/authentik',
   ],
@@ -163,7 +163,7 @@ const provider = authentik.provider({
 })
 ```
 
-oidcSecret — декларация секрета OpenBao. defaults — ссылки на уже существующие базовые ресурсы, а не их повторное создание. Строковые scope в примере разрешаются в соответствующие property mappings; дополнительные mappings передаются объектными ссылками.
+oidcSecret — декларация секрета OpenBao с полем clientSecret. Authentik получает его значение через openbao.getSecret(config.credentials, context) при применении. defaults — ссылки на уже существующие базовые ресурсы, а не их повторное создание. Строковые scope в примере разрешаются в соответствующие property mappings; дополнительные mappings передаются объектными ссылками.
 
 Поддерживаемые направления API:
 
@@ -198,7 +198,7 @@ const applicationBinding = const applicationBinding = application.bind({ group: 
 
 Application определяет slug, имя, primary provider, при необходимости backchannel providers, метаданные и доступ. Подчинённые entitlements декларируются через application и могут иметь свои bindings. Entitlement не заменяет прикладную модель авторизации: приложение должно уметь интерпретировать переданные сведения.
 
-Объект application предоставляет ссылки на публичные параметры интеграции, например issuer/discovery URL для OIDC. Они используются другими сервисами; значения, которые выдаёт Authentik при создании, разрешаются только после применения.
+Декларация application может экспортироваться и передаваться другим модулям. Известные параметры доступны через config; фактические ID и параметры интеграции, включая issuer/discovery URL, потребитель получает через типизированный runtime API Authentik, например getApplication(application, context), после готовности ресурса.
 
 ### Outpost
 
@@ -232,7 +232,7 @@ const source = authentik.source({
   slug: 'example-idp',
   config: {
     consumerKey: 'example-client',
-    consumerSecret: externalCredentials.fields.clientSecret,
+    credentials: externalCredentials,
   },
 })
 ```
@@ -276,7 +276,7 @@ const provider = authentik.provider({
   name: 'FateMystery',
   clientType: 'confidential',
   clientId: 'fatemystery',
-  clientSecret: oidcSecret.fields.clientSecret,
+  credentials: oidcSecret,
   redirectUris: ['https://fatemystery.lan/api/auth/callback/authentik'],
   authorizationFlow: authentik.defaults.flows.authorization,
   invalidationFlow: authentik.defaults.flows.invalidation,
@@ -320,7 +320,7 @@ export default defineProject({
 
 Собрать полный набор расширений. Валидировать типы, уникальность, ссылки, отношения, параметры протоколов и предполагаемую политику доступа. Развернуть декларации в набор ресурсов OpenTofu, скопировать статические HCL/lock-файлы и сформировать .auto.tfvars.json в environment/authentik/.
 
-Генерация не вызывает API и не разрешает значения секретов. Для ресурсов с секретными параметрами используются ссылки и runtime bindings. Выбор структуры стеков должен учитывать миграцию существующего state и устойчивые адреса ресурсов, включая ресурсы разных типов provider, stage и policy.
+Генерация не вызывает API и не получает значения секретов. В config передаются декларации необходимых секретов OpenBao; фактические значения предоставляются только при применении через runtime API. Выбор структуры стеков должен учитывать миграцию существующего state и устойчивые адреса ресурсов, включая ресурсы разных типов provider, stage и policy.
 
 ### bootstrap
 
@@ -339,7 +339,7 @@ flowchart TD
 
 ### sync
 
-Разрешить необходимые Secret References после готовности OpenBao. Выполнить init при необходимости, plan и согласованный apply. Управляемые пользователи, группы, flows, политики, приложения, провайдеры и attachments обновляются через API без перезапуска Authentik. Изменения runtime-конфигурации контейнеров согласуются отдельно.
+Получить необходимые значения через openbao.getSecret(декларация, context) после готовности OpenBao. Выполнить init при необходимости, plan и согласованный apply. Управляемые пользователи, группы, flows, политики, приложения, провайдеры и attachments обновляются через API без перезапуска Authentik. Изменения runtime-конфигурации контейнеров согласуются отдельно.
 
 Сохранить текущий механизм Langfuse: ephemeral_body и фильтрация ответа REST-провайдера предотвращают запись client secret в state. Текущий LiteLLM использует обычный sensitive client_secret, который может находиться в зашифрованном state; при рефакторинге проверить возможность аналогичной ephemeral/write-only схемы. Не обещать отсутствие секретов в state только на основании sensitive.
 
