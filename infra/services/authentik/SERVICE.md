@@ -99,15 +99,15 @@ const policy = authentik.policy({
 
 Типизированные варианты охватывают нативные типы политик, включая expression, password, reputation и другие поддерживаемые Authentik варианты. Конкретные схемы параметров соответствуют типу политики.
 
-Binding создаётся через объект назначения: application, flow, flow-stage binding, source, entitlement и другие нативные цели.
+Binding декларируется через объект назначения: application, flow, flow-stage binding, source, entitlement и другие нативные цели. Метод возвращает самостоятельное расширение с идентичностью назначения в config и не изменяет объект назначения.
 
 ```typescript
-application.bind({
+const groupBinding = application.bind({
   group: operators,
   order: 0,
 })
 
-application.bind({
+const policyBinding = application.bind({
   policy,
   order: 10,
 })
@@ -135,7 +135,7 @@ const flow = authentik.flow({
 })
 
 const step = flow.stage(identification, { order: 10 })
-step.bind({ group: operators, order: 0 })
+const stepBinding = step.bind({ group: operators, order: 0 })
 ```
 
 Flow определяет назначение, имя, slug, требования аутентификации и режим оценки политик. Stage имеет типизированную конфигурацию: identification, password, MFA, consent, prompt, user write/login/logout и другие нативные типы.
@@ -193,7 +193,7 @@ const application = authentik.application({
   policyEngineMode: 'all',
 })
 
-application.bind({ group: operators, order: 0 })
+const applicationBinding = const applicationBinding = application.bind({ group: operators, order: 0 })
 ```
 
 Application определяет slug, имя, primary provider, при необходимости backchannel providers, метаданные и доступ. Подчинённые entitlements декларируются через application и могут иметь свои bindings. Entitlement не заменяет прикладную модель авторизации: приложение должно уметь интерпретировать переданные сведения.
@@ -214,7 +214,7 @@ const proxy = authentik.provider({
   invalidationFlow: authentik.defaults.flows.invalidation,
 })
 
-authentik.defaults.embeddedOutpost.attach(proxy)
+const attachment = authentik.defaults.embeddedOutpost.attach(proxy)
 ```
 
 Предусмотреть authentik.outpost() для декларации отдельного outpost, тип, конфигурацию, service connection при необходимости и метод attach для провайдера. Для существующего embedded outpost используется отдельная декларация расширения его attachments, без повторного создания встроенного объекта.
@@ -295,11 +295,11 @@ application.bind({ group: operators, order: 0 })
 
 export default defineProject({
   name: 'FateMystery',
-  extensions: [namespace, operators, provider, application],
+  extensions: [namespace, kv, oidcSecret, operators, provider, application, applicationBinding],
 })
 ```
 
-Самостоятельные декларации явно входят в extensions; дочерние bindings автоматически входят в объект-владелец. Ссылки не создают второй экземпляр ресурса. Встроенные и внешние ресурсы разрешаются отдельно от управляемых деклараций. Идентичность ресурса определяется его типом и стабильным логическим ключом (например, slug приложения), а не порядком объявления.
+Все декларации, включая bindings, flow-stage bindings, entitlements и outpost attachments, передаются явно в плоском extensions. Методы подставляют идентичность родительского ресурса или назначения в config новой декларации, не изменяя родителя. Ссылки не регистрируют и не создают второй экземпляр ресурса. Встроенные и внешние ресурсы разрешаются отдельно от управляемых деклараций. Идентичность ресурса определяется его типом и стабильным логическим ключом (например, slug приложения), а не порядком объявления.
 
 При генерации объединяются совместимые декларации и связи, проверяются конфликты, ссылки и граф зависимостей. Стек Authentik не содержит логики конкретных приложений. Интеграции Dagu, LiteLLM и Langfuse переезжают в декларации соответствующих потребителей.
 

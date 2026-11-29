@@ -67,7 +67,7 @@ Langfuse владеет собственными runtime-настройками 
 
 ## Расширения
 
-Иерархия: organization → project → ресурсы проекта. Декларации создают локальное дерево без сетевых вызовов. Ссылки между ресурсами выражаются объектами; источники расширений не влияют на обработку.
+Нативная иерархия: organization → project → ресурсы проекта. API возвращает самостоятельные плоские ServiceExtension; методы подставляют идентичность организации, проекта или другого родительского ресурса в config новой декларации. Родительские объекты не изменяются, сетевые вызовы отсутствуют. Все декларации передаются явно в extensions. Ссылки между ресурсами выражаются объектами; источники расширений не влияют на обработку.
 
 ### Organization
 
@@ -135,7 +135,7 @@ const dataset = project.dataset({
   description: 'Regression cases for requirement review',
 })
 
-dataset.item({
+const item = dataset.item({
   id: 'ambiguous-requirement',
   input: { requirement: 'The service must be fast' },
   expectedOutput: { verdict: 'ambiguous' },
@@ -194,7 +194,7 @@ const evaluator = project.evaluator({
   },
 })
 
-evaluator.rule({
+const rule = evaluator.rule({
   target: 'observation',
   sampling: 0.1,
   variables: { input: 'input' },
@@ -263,13 +263,13 @@ const key = litellm.virtualKey({
 
 export default defineProject({
   name: 'FateMystery',
-  extensions: [organization, key],
+  extensions: [organization, project, ingestion, quality, dataset, key],
 })
 ```
 
 Пример LiteLLM показывает целевую связь, а не утверждённую сигнатуру его API. LiteLLM не ищет Langfuse project по имени Infra project. Он получает типизированную ссылку и credentials конкретной интеграции.
 
-Корневой объект organization содержит дочерние проекты и их расширения. Объявления одной организации из разных источников объединяются с проверкой конфликтов. Внутренние ссылки не приводят к повторному созданию объектов.
+Организация, проект и каждый его ресурс являются отдельными декларациями; элементы datasets и правила evaluators также передаются явно. Методы не включают ресурсы в родительские объекты. Объявления одной организации из разных источников объединяются с проверкой конфликтов. Внутренние ссылки не регистрируют и не создают дополнительные объекты.
 
 ### Runtime API
 
@@ -294,7 +294,7 @@ Promptfoo и другие внешние инструменты оценки м�
 
 ### generate
 
-Объединить дерево организаций и проектов, валидировать идентичность ресурсов, ссылки и параметры. Сформировать runtime.env, valkey.conf, projects.json и декларации проектных ресурсов в environment/langfuse/.
+Объединить плоские декларации организаций, проектов и их ресурсов, валидировать идентичность ресурсов, ссылки и параметры. Сформировать runtime.env, valkey.conf, projects.json и декларации проектных ресурсов в environment/langfuse/.
 
 Значения credentials не включаются в файлы. Каталог projects.json больше не редактируется вручную. Runtime API и контейнеры не вызываются.
 
