@@ -11,7 +11,7 @@ export function buildDependencyGraph(
 
   for (const [recipient, group] of extensions) {
     if (!recipient || !graph.has(recipient)) {
-      throw new Error(`Unknown service: ${recipient}`)
+      throw new Error(`Unknown recipient: ${recipient}`)
     }
 
     for (const { source } of group) {

@@ -1,4 +1,4 @@
-export interface ServiceExtension<TConfig = unknown> {
+export interface Extension<TConfig = unknown> {
   readonly name: string
   readonly type: string
   readonly config: TConfig
@@ -6,10 +6,10 @@ export interface ServiceExtension<TConfig = unknown> {
 
 export interface ExtensionSource {
   readonly name: string
-  readonly extensions: readonly ServiceExtension[]
+  readonly extensions: readonly Extension[]
 }
 
 export interface CollectedExtension {
   readonly source: string
-  readonly extension: ServiceExtension
+  readonly extension: Extension
 }
