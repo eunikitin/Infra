@@ -12,13 +12,13 @@ interface ScopeConfig {
 }
 
 export interface ScopeExtension extends ServiceExtension<ScopeConfig> {
-    readonly service: 'verdaccio';
+    readonly name: 'verdaccio';
     readonly type: 'scope';
 }
 
 export function scope(config: ScopeConfig): ScopeExtension {
     return {
-        service: 'verdaccio',
+        name: 'verdaccio',
         type: 'scope',
         config,
     };
@@ -43,7 +43,7 @@ const credentials = kv.secret({
 ```typescript
 // Результат openbao.namespace(...)
 const namespace = {
-    service: 'openbao',
+    name: 'openbao',
     type: 'namespace',
     config: {
         path: 'fatemystery',
@@ -52,7 +52,7 @@ const namespace = {
 
 // Результат namespace.secretsEngine(...)
 const kv = {
-    service: 'openbao',
+    name: 'openbao',
     type: 'secretsEngine',
     config: {
         namespace: 'fatemystery',
@@ -63,7 +63,7 @@ const kv = {
 
 // Результат kv.secret(...)
 const credentials = {
-    service: 'openbao',
+    name: 'openbao',
     type: 'secret',
     config: {
         namespace: 'fatemystery',
