@@ -1,18 +1,14 @@
 import type { OperationContext } from '@infra/core'
 import { createHash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
-
-export function configurationPath(context: OperationContext): string {
-  return join(context.paths.environment, 'verdaccio', 'config.yaml')
-}
+import { getConfigYamlPath } from '../paths'
 
 export function configurationSha256(config: string | Uint8Array): string {
   return createHash('sha256').update(config).digest('hex')
 }
 
 export async function readConfigurationSha256(context: OperationContext): Promise<string> {
-  const config = await readFile(configurationPath(context), { signal: context.signal })
+  const config = await readFile(getConfigYamlPath(context), { signal: context.signal })
   return configurationSha256(config)
 }
 

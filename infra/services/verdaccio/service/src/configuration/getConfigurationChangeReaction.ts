@@ -1,5 +1,6 @@
 import type { ConfigurationChangeReaction, ConfigurationChanges, OperationContext } from '@infra/core'
-import { composeEnvironment, inspectVerdaccio, runVerdaccioCompose } from '../lib/compose'
+import { getComposeConfigHash } from '@infra/docker'
+import { composeEnvironment, inspectVerdaccio, verdaccioComposeOptions } from '../lib/compose'
 import { configurationSha256, readConfigurationSha256 } from '../lib/configuration'
 import { start } from '../operations/start'
 
@@ -19,17 +20,14 @@ export async function getConfigurationChangeReaction(
 
   const configSha256 = configurationSha256(configuration.after)
   const environment = await composeEnvironment(context, configSha256)
-  const [hashes, { ready, containers }] = await Promise.all([
-    runVerdaccioCompose(context, ['config', '--hash=verdaccio'], environment),
+  const [composeHash, { ready, containers }] = await Promise.all([
+    getComposeConfigHash('verdaccio', verdaccioComposeOptions(context, environment)),
     inspectVerdaccio(context),
   ])
-  const composeHash = /^verdaccio\s+([a-f0-9]{64})$/u.exec(hashes.trim())?.[1]
-  if (!composeHash) {
-    throw new Error('Could not determine the Verdaccio Compose configuration hash.')
-  }
 
   const matches = ready && containers.every(container =>
-    container.configSha256 === configSha256 && container.composeHash === composeHash,
+    container.labels['infra.verdaccio.config-sha256'] === configSha256
+    && container.labels['com.docker.compose.config-hash'] === composeHash,
   )
   if (matches) {
     return {

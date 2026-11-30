@@ -202,11 +202,41 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  infra/packages/docker:
+    devDependencies:
+      '@antfu/eslint-config':
+        specifier: ^10.0.0
+        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0))(eslint@10.15.0)(typescript@6.0.3)
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0
+      eslint-plugin-slop:
+        specifier: ^0.1.3
+        version: 0.1.3(eslint@10.15.0)
+      eslint-plugin-sonarjs:
+        specifier: ^4.2.2
+        version: 4.2.2(eslint@10.15.0)
+      publint:
+        specifier: ^0.3.25
+        version: 0.3.25
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   infra/services/verdaccio/service:
     dependencies:
       '@infra/core':
         specifier: workspace:*
         version: link:../../../packages/core
+      '@infra/docker':
+        specifier: workspace:*
+        version: link:../../../packages/docker
       yaml:
         specifier: ^2.9.1
         version: 2.9.1

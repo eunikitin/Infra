@@ -1,5 +1,6 @@
 packages:
   - infra/packages/core
+  - infra/packages/docker
   - infra/services/*/service
 
   # Эти пакеты зависят от прежних сервисных пакетов в automation/.
