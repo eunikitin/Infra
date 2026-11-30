@@ -1,10 +1,10 @@
 packages:
-  - tools/*
-  - infra/packages/*
+  - infra/packages/core
   - infra/services/*/service
-  - infra/automation/*
 
   # Эти пакеты зависят от прежних сервисных пакетов в automation/.
+  - '!infra/automation/*'
+  - '!tools/*'
   - '!tools/cli'
   - '!infra/automation/bootstrap'
   - '!infra/automation/reset'

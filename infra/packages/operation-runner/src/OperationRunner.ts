@@ -1,4 +1,4 @@
-import type { OperationContext, ServiceOperationResult } from '@infra/core'
+import type { ServiceOperation, ServiceOperationResult } from '@infra/core'
 import type { LoadedPackage } from './servicePackages'
 import { glob } from 'node:fs/promises'
 import { isAbsolute, resolve } from 'node:path'
@@ -19,7 +19,7 @@ function errorMessage(error: unknown): string {
 }
 
 export class OperationRunner {
-  private readonly context: OperationContext
+  private readonly context: Parameters<ServiceOperation>[0]
   private readonly servicesGlob: string
 
   constructor(settings: OperationRunnerSettings) {

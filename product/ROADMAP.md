@@ -7,7 +7,7 @@
 ## [ ] 1. Общие пакеты и подготовка перехода
 
 - [x] Подготовить структуру workspace для новой реализации. Сервисные пакеты размещаются в `infra/services/<service>/service/`; прежние `automation/` сохраняются, но после переключения не участвуют в новой сборке.
-- [ ] Реализовать общие типы ServiceExtension, ExtensionSource, CollectedExtension, OperationContext, ServiceReaction и BackupRequirement.
+- [x] Реализовать общие типы ServiceExtension, ExtensionSource, CollectedExtension, OperationContext, ServiceReaction и BackupRequirement.
 - [ ] Реализовать сбор расширений, проверку имён источников и построение графа зависимостей.
 - [ ] Определить способ регистрации экземпляров сервисов и сопоставление идентификатора получателя с именем потребителя.
 - [ ] Выделить необходимые общие функции работы с Docker, OpenTofu, файлами и конфигурациями из существующих наработок, не сохраняя устаревшую архитектуру.
