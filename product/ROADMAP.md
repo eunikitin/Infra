@@ -21,11 +21,12 @@
 - [x] Реализовать Declaration API для scope, генерацию config.yaml из исходной конфигурации и собранных расширений.
 - [x] Реализовать сравнение конфигураций, получение реакции и применение через штатный механизм Verdaccio.
 - [ ] Подготовить операции запуска и проверки работоспособности.
+- [ ] Разделить Configuration API (`generate`, `getConfigurationChangeReaction`) и Operations API Verdaccio; вынести сравнение файлов в общий инструмент Infra, скрыть детали реализации операций в `lib/`.
 - [ ] Проверить добавление scope FateMystery и GuildMaster, конфликт деклараций, повторную синхронизацию без изменений.
 
 **Результат:** из TypeScript-деклараций формируется рабочий реестр с необходимыми scope. Изменение правил не удаляет опубликованные пакеты.
 
-Документы: [[product/infra/services/Declaration API|Declaration API]], [[product/infra/extensions/Композиция расширений|Композиция расширений]], [[infra/services/verdaccio/SERVICE|Verdaccio]].
+Документы: [[product/infra/services/Declaration API|Declaration API]], [[product/infra/services/Configuration API|Configuration API]], [[product/infra/services/Operations API|Operations API]], [[product/infra/extensions/Композиция расширений|Композиция расширений]], [[infra/services/verdaccio/SERVICE|Verdaccio]].
 
 ## [ ] 3. Управление конфигурацией и оркестрация
 
@@ -44,7 +45,7 @@
 
 ## [ ] 4. Остальные сервисы
 
-Каждый сервис переносится отдельно: Declaration API, собственные ресурсы, генерация, Resolve API и необходимые операции. После переноса он включается в общий сценарий.
+Каждый сервис переносится отдельно: Declaration API, собственные ресурсы, Configuration API, Resolve API и необходимые операции. После переноса он включается в общий сценарий.
 
 | Сервис | Результат |
 | --- | --- |

@@ -14,3 +14,4 @@ data/**
 !data/**/.gitkeep
 # PKI is runtime state only; avoid traversing its container-created symlinks.
 /data/pki/
+/.obsidian/workspace.json
