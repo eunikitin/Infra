@@ -29,10 +29,31 @@ const credentials = kv.secret({
 });
 ```
 
-Декларативная часть `credentials`:
+Результат каждого вызова — отдельный объект. Ниже показаны декларативные части всех трёх объектов, без вспомогательных методов:
 
 ```typescript
-{
+// Результат openbao.namespace(...)
+const namespace = {
+    service: 'openbao',
+    type: 'namespace',
+    config: {
+        path: 'fatemystery',
+    },
+};
+
+// Результат namespace.secretsEngine(...)
+const kv = {
+    service: 'openbao',
+    type: 'secretsEngine',
+    config: {
+        namespace: 'fatemystery',
+        path: 'kv',
+        type: 'kv',
+    },
+};
+
+// Результат kv.secret(...)
+const credentials = {
     service: 'openbao',
     type: 'secret',
     config: {
@@ -41,8 +62,10 @@ const credentials = kv.secret({
         path: 'postgres',
         fields: { password: openbao.generatePassword({ length: 32 }) },
     },
-}
+};
 ```
+
+При создании `kv` путь namespace переносится в `config.namespace`. При создании `credentials` переносятся namespace и путь secrets engine. Родительские декларации остаются неизменными.
 
 В данном примере источник явно передаёт `extensions: [namespace, kv, credentials]`. Если родительский ресурс уже существует, его не требуется объявлять повторно; сервис проверяет необходимые зависимости.
 
