@@ -1,56 +1,17 @@
 import type { OperationContext } from '@infra/core'
-import type { Stats } from 'node:fs'
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { chmod, chown, mkdir, readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
-import { runVerdaccioCompose } from '../lib/compose'
+import { composeEnvironment, runVerdaccioCompose } from '../lib/compose'
+import { configurationPath, configurationSha256 } from '../lib/configuration'
+import { storageOwner, storagePath } from '../lib/storage'
 
 const executeFile = promisify(execFile)
 
 export interface StartOptions {
   readonly expectedConfigSha256?: string
-}
-
-export function configurationPath(context: OperationContext): string {
-  return join(context.paths.environment, 'verdaccio', 'config.yaml')
-}
-
-export function configurationSha256(config: string | Uint8Array): string {
-  return createHash('sha256').update(config).digest('hex')
-}
-
-function storagePath(context: OperationContext): string {
-  return join(context.paths.data, 'verdaccio', 'storage')
-}
-
-function storageOwner({ uid, gid }: Stats): { uid: number, gid: number } {
-  if (uid === 0) {
-    return { uid: 10001, gid: 65533 }
-  }
-  return { uid, gid }
-}
-
-export async function composeEnvironment(
-  context: OperationContext,
-  configSha256: string,
-): Promise<NodeJS.ProcessEnv> {
-  const environment: NodeJS.ProcessEnv = { INFRA_VERDACCIO_CONFIG_SHA256: configSha256 }
-  if (process.platform !== 'win32') {
-    const storage = await stat(storagePath(context)).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') {
-        throw error
-      }
-      return undefined
-    })
-    if (storage) {
-      const { uid, gid } = storageOwner(storage)
-      environment.INFRA_VERDACCIO_USER = `${uid}:${gid}`
-    }
-  }
-  return environment
 }
 
 async function requireFile(path: string): Promise<void> {

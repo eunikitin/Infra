@@ -1,8 +1,9 @@
 import type { ConfigurationChangeReaction, OperationContext } from '@infra/core'
 import { readFile } from 'node:fs/promises'
-import { runVerdaccioCompose } from '../lib/compose'
+import { composeEnvironment, runVerdaccioCompose } from '../lib/compose'
+import { configurationPath, configurationSha256 } from '../lib/configuration'
 import { health } from './health'
-import { composeEnvironment, configurationPath, configurationSha256, start } from './start'
+import { start } from './start'
 
 export type ConfigurationChange
   = | { readonly type: 'added', readonly after: string }

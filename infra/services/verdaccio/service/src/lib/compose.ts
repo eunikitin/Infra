@@ -1,10 +1,32 @@
 import type { OperationContext } from '@infra/core'
 import { execFile } from 'node:child_process'
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
+import { storageOwner, storagePath } from './storage'
 
 const executeFile = promisify(execFile)
+
+export async function composeEnvironment(
+  context: OperationContext,
+  configSha256: string,
+): Promise<NodeJS.ProcessEnv> {
+  const environment: NodeJS.ProcessEnv = { INFRA_VERDACCIO_CONFIG_SHA256: configSha256 }
+  if (process.platform !== 'win32') {
+    const storage = await stat(storagePath(context)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') {
+        throw error
+      }
+      return undefined
+    })
+    if (storage) {
+      const { uid, gid } = storageOwner(storage)
+      environment.INFRA_VERDACCIO_USER = `${uid}:${gid}`
+    }
+  }
+  return environment
+}
 
 export async function runDocker(
   context: OperationContext,
