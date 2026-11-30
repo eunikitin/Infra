@@ -4,3 +4,7 @@ export { compareConfiguration, getConfigurationChangeReaction } from './operatio
 export type { ConfigurationChange, VerdaccioConfigurationChangeReaction } from './operations/configuration'
 export { generate } from './operations/generate'
 export type { GenerateOptions } from './operations/generate'
+export { health } from './operations/health'
+export type { VerdaccioContainerHealth } from './operations/health'
+export { start } from './operations/start'
+export type { StartOptions } from './operations/start'
