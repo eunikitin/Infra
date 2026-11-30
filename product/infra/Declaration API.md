@@ -4,15 +4,24 @@ Declaration API — публичные типизированные функци
 
 ## Функции декларации
 
-Каждый сервис определяет собственные функции и типы их параметров.
+Каждый сервис определяет собственные функции, типы их параметров и возвращаемых деклараций. Публичные функции Declaration API имеют явно указанный возвращаемый тип, соответствующий ServiceExtension.
 
 ```typescript
-export function scope(config: ScopeConfig) {
+interface ScopeConfig {
+    readonly name: string;
+}
+
+export interface ScopeExtension extends ServiceExtension<ScopeConfig> {
+    readonly service: 'verdaccio';
+    readonly type: 'scope';
+}
+
+export function scope(config: ScopeConfig): ScopeExtension {
     return {
         service: 'verdaccio',
         type: 'scope',
         config,
-    } as const;
+    };
 }
 ```
 
