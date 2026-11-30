@@ -1,5 +1,5 @@
 export interface ServiceExtension<TConfig = unknown> {
-  readonly service: string
+  readonly name: string
   readonly type: string
   readonly config: TConfig
 }

@@ -15,8 +15,8 @@ export function collectExtensions(
     for (const extension of extensions) {
       if (
         !extension
-        || typeof extension.service !== 'string'
-        || !extension.service.trim()
+        || typeof extension.name !== 'string'
+        || !extension.name.trim()
         || typeof extension.type !== 'string'
         || !extension.type.trim()
         || !('config' in extension)
@@ -24,10 +24,10 @@ export function collectExtensions(
         throw new Error(`Invalid extension from source: ${name}`)
       }
 
-      const { service } = extension
-      const group = result.get(service) ?? []
+      const recipient = extension.name
+      const group = result.get(recipient) ?? []
       group.push({ source: name, extension })
-      result.set(service, group)
+      result.set(recipient, group)
     }
   }
 
