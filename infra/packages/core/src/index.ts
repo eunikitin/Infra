@@ -1,5 +1,5 @@
-export type { OperationContext } from './context'
-export { ServiceOperationStatus } from './operations'
+export type { OperationContext } from './old/context'
+export { ServiceOperationStatus } from './old/operations'
 export type {
   BackupOperation,
   BootstrapOperation,
@@ -9,4 +9,4 @@ export type {
   ServiceOperation,
   ServiceOperationResult,
   ServiceOperations,
-} from './operations'
+} from './old/operations'
