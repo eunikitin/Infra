@@ -11,10 +11,14 @@
             "id": "85d8c15bc726cdbe",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "product/Архитектура.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "Новая вкладка"
+              "title": "Архитектура"
             }
           }
         ]
@@ -186,21 +190,32 @@
   },
   "active": "85d8c15bc726cdbe",
   "lastOpenFiles": [
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1816920700",
-    "product/Архитектура конфигурации сервисов.md",
-    "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.369068948",
-    "data/authentik/postgres/pg_wal/00000001000000000000004E",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.2953698320",
     "data/authentik/postgres/pg_logical/replorigin_checkpoint.tmp",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1777471451",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1150928673",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1811622691",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2790217026",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1592358192",
+    "product/infra/Сервис.md",
+    "product/Архитектура.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.2479255387",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3182051507",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3213022588",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.3523217727",
+    "data/litellm/postgres/18/docker/pg_logical/replorigin_checkpoint.tmp",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1747582118",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1914282255",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1190651911",
+    "product/infra/Resolve API.md",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.2093330755",
+    "product/infra/Сбор расширений.md",
+    "product/infra/Публичные ресурсы.md",
+    "product/infra/Сервисный пакет.md",
+    "product/infra/Declaration API.md",
+    "product/infra/Расширение.md",
+    "product/infra/Композиция расширений.md",
+    "AGENTS.md",
+    "product/Структура репозитория.md",
+    "product/Архитектура конфигурации сервисов.md",
     "product/ROADMAP.md",
     "product/projects/model/Идентичность проекта.md",
     "product/projects/model/Модель проекта.md",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.2829313347",
     "product/projects/model/Проектный модуль.md",
     "product/projects/Порядок проектирования.md",
     "product/projects/Концепция.md",
@@ -210,17 +225,6 @@
     "product/Stack.md",
     "product/Services.md",
     "product/Problem.md",
-    "product/InfrastructureAutomation.md",
-    "product/GSDWorkflow.md",
-    "product/Bootstrap.md",
-    "product/AuthAndSecrets.md",
-    "product/Чеклист Подключения Сервиса.md",
-    "product/Оценка смысловой плотности текста.md",
-    "product/Методологии.md",
-    "product/Клиент инфраструктуры.md",
-    "product/Карта инженерных практик.md",
-    "product/Индекс.md",
-    "product/Жизненный цикл продукта.md",
-    "product/Временные заметки.md"
+    "product/InfrastructureAutomation.md"
   ]
 }
