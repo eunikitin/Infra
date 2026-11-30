@@ -1,16 +1,17 @@
 import type { OperationContext } from '@infra/core'
 import { runCompose } from '@infra/docker'
+import { fileSha256, requireNonEmptyFile } from '@infra/fs'
 import { composeEnvironment, verdaccioComposeOptions } from '../lib/compose'
-import { readConfigurationSha256, requireFile } from '../lib/configuration'
 import { prepareStorage } from '../lib/storage'
 import { getConfigYamlPath, getHtpasswdPath } from '../paths'
 
 export async function start(context: OperationContext): Promise<void> {
+  const configPath = getConfigYamlPath(context.paths.root)
   await Promise.all([
-    requireFile(getConfigYamlPath(context)),
-    requireFile(getHtpasswdPath(context)),
+    requireNonEmptyFile(configPath),
+    requireNonEmptyFile(getHtpasswdPath(context.paths.root)),
   ])
-  const configSha256 = await readConfigurationSha256(context)
+  const configSha256 = await fileSha256(configPath, context.signal)
 
   await prepareStorage(context)
   const environment = await composeEnvironment(context, configSha256)

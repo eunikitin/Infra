@@ -1,0 +1,51 @@
+import { join, resolve } from 'node:path'
+
+export const ROOT_PATH = resolve(import.meta.dirname, '../../../../')
+
+export function getInfraPath(rootPath: string): string {
+  return join(rootPath, 'infra')
+}
+
+export function getDataPath(rootPath: string): string {
+  return join(rootPath, 'data')
+}
+
+export function getEnvironmentPath(rootPath: string): string {
+  return join(rootPath, 'environment')
+}
+
+export function getSecretsPath(rootPath: string): string {
+  return join(rootPath, 'secrets')
+}
+
+export function getLogsPath(rootPath: string): string {
+  return join(rootPath, 'logs')
+}
+
+export function getComposePath(rootPath: string): string {
+  return join(getInfraPath(rootPath), 'compose', 'compose.yaml')
+}
+
+// eslint-disable-next-line ts/explicit-function-return-type
+export function resolveServicePaths(serviceName: string) {
+  return {
+    getDataPath: (rootPath: string) =>
+      join(getDataPath(rootPath), serviceName),
+
+    getEnvironmentPath: (rootPath: string) =>
+      join(getEnvironmentPath(rootPath), serviceName),
+
+    getSecretsPath: (rootPath: string) =>
+      join(getSecretsPath(rootPath), serviceName),
+
+    getLogsPath: (rootPath: string) =>
+      join(getLogsPath(rootPath), serviceName),
+  }
+}
+
+export const INFRA_PATH = getInfraPath(ROOT_PATH)
+export const DATA_PATH = getDataPath(ROOT_PATH)
+export const ENVIRONMENT_PATH = getEnvironmentPath(ROOT_PATH)
+export const SECRETS_PATH = getSecretsPath(ROOT_PATH)
+export const LOGS_PATH = getLogsPath(ROOT_PATH)
+export const COMPOSE_PATH = getComposePath(ROOT_PATH)

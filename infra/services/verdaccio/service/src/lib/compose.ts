@@ -1,10 +1,11 @@
-import type { OperationContext } from '@infra/core'
+import { getComposePath, type OperationContext } from '@infra/core'
 import type { ComposeOptions, ContainerInspection } from '@infra/docker'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { getComposeContainers, inspectContainers } from '@infra/docker'
-import { storageOwner, storagePath } from './storage'
+import { getStoragePath } from '../paths'
+import { storageOwner } from './storage'
 
 export async function composeEnvironment(
   context: OperationContext,
@@ -12,7 +13,7 @@ export async function composeEnvironment(
 ): Promise<NodeJS.ProcessEnv> {
   const environment: NodeJS.ProcessEnv = { INFRA_VERDACCIO_CONFIG_SHA256: configSha256 }
   if (process.platform !== 'win32') {
-    const storage = await stat(storagePath(context)).catch((error: NodeJS.ErrnoException) => {
+    const storage = await stat(getStoragePath(context.paths.root)).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') {
         throw error
       }
@@ -33,7 +34,7 @@ export function verdaccioComposeOptions(
   return {
     cwd: context.paths.root,
     signal: context.signal,
-    composeFile: join(context.paths.root, 'infra/compose/compose.yaml'),
+    composeFile: getComposePath(context.paths.root),
     profile: 'verdaccio',
     environment: {
       ...environment,

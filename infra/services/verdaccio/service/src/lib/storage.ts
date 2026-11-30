@@ -2,15 +2,11 @@ import type { OperationContext } from '@infra/core'
 import type { Stats } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { chmod, chown, mkdir, readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
+import { getStoragePath } from '../paths'
 
 const executeFile = promisify(execFile)
-
-export function storagePath(context: OperationContext): string {
-  return join(context.paths.data, 'verdaccio', 'storage')
-}
 
 export function storageOwner({ uid, gid }: Stats): { uid: number, gid: number } {
   if (uid === 0) {
@@ -21,7 +17,7 @@ export function storageOwner({ uid, gid }: Stats): { uid: number, gid: number } 
 
 export async function prepareStorage(context: OperationContext): Promise<void> {
   context.signal?.throwIfAborted()
-  const path = storagePath(context)
+  const path = getStoragePath(context.paths.root)
   await mkdir(path, { mode: 0o700, recursive: true })
 
   if (process.platform === 'win32') {
