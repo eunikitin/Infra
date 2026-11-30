@@ -1,5 +1,7 @@
 export { buildDependencyGraph } from './buildDependencyGraph'
 export { collectExtensions } from './collectExtensions'
+export { compareConfiguration } from './compareConfiguration'
+export type { ConfigurationChange, ConfigurationChanges } from './compareConfiguration'
 export type { InfraPaths, Logger, OperationContext } from './context'
 export type { CollectedExtension, Extension, ExtensionSource } from './extensions'
 export type { BackupRequirement, ConfigurationChangeReaction, ServiceReaction } from './reactions'

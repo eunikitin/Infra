@@ -8,6 +8,22 @@ import { storageOwner, storagePath } from './storage'
 
 const executeFile = promisify(execFile)
 
+interface VerdaccioContainer {
+  readonly status: string
+  readonly healthcheck: 'none' | 'starting' | 'healthy' | 'unhealthy' | null
+  readonly configSha256: string | null
+  readonly composeHash: string | null
+}
+
+const inspectFormat = [
+  '{',
+  '"status":{{json .State.Status}},',
+  '"healthcheck":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}},',
+  '"configSha256":{{json (index .Config.Labels "infra.verdaccio.config-sha256")}},',
+  '"composeHash":{{json (index .Config.Labels "com.docker.compose.config-hash")}}',
+  '}',
+].join('')
+
 export async function composeEnvironment(
   context: OperationContext,
   configSha256: string,
@@ -61,4 +77,34 @@ export function runVerdaccioCompose(
     ...environment,
     COMPOSE_REMOVE_ORPHANS: 'false',
   })
+}
+
+export async function inspectVerdaccio(context: OperationContext): Promise<{
+  readonly running: boolean
+  readonly ready: boolean
+  readonly containers: readonly VerdaccioContainer[]
+}> {
+  const containers = await runVerdaccioCompose(context, [
+    'ps',
+    '--all',
+    '--quiet',
+    'verdaccio',
+  ])
+  const ids = containers.trim().split(/\s+/u).filter(Boolean)
+  if (ids.length === 0) {
+    return { running: false, ready: false, containers: [] }
+  }
+
+  const states = await runDocker(context, [
+    'inspect',
+    '--type',
+    'container',
+    '--format',
+    inspectFormat,
+    ...ids,
+  ])
+  const observed = states.trim().split(/\r?\n/u).map(line => JSON.parse(line) as VerdaccioContainer)
+  const running = observed.every(container => container.status === 'running')
+  const ready = running && observed.every(container => container.healthcheck === 'healthy')
+  return { running, ready, containers: observed }
 }
