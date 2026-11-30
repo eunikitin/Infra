@@ -8,6 +8,7 @@ coverage/
 !.env.example
 /secrets/
 /logs/
+/environment/
 data/**
 !data/**/
 !data/**/.gitkeep

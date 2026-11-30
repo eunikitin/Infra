@@ -10,3 +10,7 @@ export interface ServiceReaction {
   backup: BackupRequirement
   apply: () => Promise<void>
 }
+
+export interface ConfigurationChangeReaction extends ServiceReaction {
+  requiresConfirmation: boolean
+}

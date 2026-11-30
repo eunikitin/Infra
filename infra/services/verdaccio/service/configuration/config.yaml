@@ -1,0 +1,24 @@
+storage: /verdaccio/storage
+
+auth:
+  htpasswd:
+    file: /verdaccio/auth/htpasswd
+    max_users: -1
+
+packages:
+  '@infra/*': &private
+    access: infra-reader infra-publisher
+    publish: infra-publisher
+    unpublish: infra-publisher
+
+flags:
+  changePassword: false
+
+max_body_size: 50mb
+server:
+  hidePingLogs: true
+
+log:
+  type: stdout
+  format: json
+  level: http

@@ -16,7 +16,7 @@ services:
       - verdaccio-web
     volumes:
       - type: bind
-        source: ../../../infra/environment/verdaccio/config.yaml
+        source: ../../../environment/verdaccio/config.yaml
         target: /verdaccio/conf/config.yaml
         read_only: true
         bind:

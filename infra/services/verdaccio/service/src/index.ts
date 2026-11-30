@@ -1,0 +1,6 @@
+export { scope } from './declarations/scope'
+export type { ScopeConfig } from './declarations/scope'
+export { compareConfiguration, getConfigurationChangeReaction } from './operations/configuration'
+export type { ConfigurationChange, VerdaccioConfigurationChangeReaction } from './operations/configuration'
+export { generate } from './operations/generate'
+export type { GenerateOptions } from './operations/generate'
