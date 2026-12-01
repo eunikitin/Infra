@@ -14,10 +14,9 @@ export async function generate(
 ): Promise<ReadonlyMap<string, string>> {
   const scopes = new Set(extensions
     .filter(({ extension }) => isScope(extension))
-    .map(extension => parseScope(extension).name),
+    .map(extension => parseScope(extension).name)
+    .filter(name => name !== 'infra'),
   )
-
-  scopes.delete('infra')
 
   const base = await readFile(BASE_CONFIG_YAML_PATH, {
     encoding: 'utf8',
