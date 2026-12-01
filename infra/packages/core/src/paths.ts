@@ -10,6 +10,13 @@ export function getDataPath(rootPath: string): string {
   return join(rootPath, 'data')
 }
 
+export function getLockPath(rootPath: string, name: string): string {
+  if (!name || /[\\/:]/u.test(name)) {
+    throw new Error(`Invalid lock name "${name}". Expected a single file name.`)
+  }
+  return resolve(getDataPath(rootPath), 'infra', 'locks', `${name}.lock`)
+}
+
 export function getEnvironmentPath(rootPath: string): string {
   return join(rootPath, 'environment')
 }

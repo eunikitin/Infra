@@ -5,6 +5,7 @@ export type { ConfigurationChange, ConfigurationChanges } from './compareConfigu
 export type { Logger, OperationContext } from './context'
 export * from './errors'
 export type { CollectedExtension, Extension, ExtensionSource } from './extensions'
+export { getOperationLockPath } from './locks'
 export * from './paths'
 export { publishConfiguration } from './publishConfiguration'
 export type { BackupRequirement, ConfigurationChangeReaction, ServiceReaction } from './reactions'

@@ -27,6 +27,7 @@
     "@infra/core": "workspace:*",
     "@infra/docker": "workspace:*",
     "@infra/fs": "workspace:*",
+    "@infra/yaml": "workspace:*",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

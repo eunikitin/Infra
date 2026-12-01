@@ -1,6 +1,6 @@
 import type { CollectedExtension, OperationContext } from '@infra/core'
-import { readFile } from 'node:fs/promises'
-import { isMap, parseDocument } from 'yaml'
+import { readYamlDocument } from '@infra/yaml'
+import { isMap } from 'yaml'
 import { isScope, parseScope } from '../parsers'
 import { BASE_CONFIG_YAML_PATH } from '../paths'
 
@@ -18,14 +18,7 @@ export async function generate(
     .filter(name => name !== 'infra'),
   )
 
-  const base = await readFile(BASE_CONFIG_YAML_PATH, {
-    encoding: 'utf8',
-    signal: context.signal,
-  })
-  const configuration = parseDocument(base)
-  if (configuration.errors.length > 0) {
-    throw new Error('Invalid Verdaccio base configuration.', { cause: configuration.errors[0] })
-  }
+  const configuration = await readYamlDocument(BASE_CONFIG_YAML_PATH, context.signal)
 
   const privateRule = configuration.getIn(['packages', '@infra/*'])
   if (!isMap(privateRule)) {
