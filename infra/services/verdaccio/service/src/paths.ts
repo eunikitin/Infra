@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { resolveServicePaths } from '@infra/core'
 
 export const {
@@ -19,3 +19,11 @@ export function getHtpasswdPath(rootPath: string): string {
 export function getConfigYamlPath(rootPath: string): string {
   return join(getEnvironmentPath(rootPath), 'config.yaml')
 }
+
+export const PACKAGE_PATH = resolve(import.meta.dirname, '..')
+
+export const BASE_CONFIG_YAML_PATH = join(
+  PACKAGE_PATH,
+  'configuration',
+  'config.yaml',
+)

@@ -1,42 +1,28 @@
 import type { CollectedExtension, OperationContext } from '@infra/core'
 import { readFile } from 'node:fs/promises'
 import { isMap, parseDocument } from 'yaml'
+import { isScope, parseScope } from '../parsers'
+import { BASE_CONFIG_YAML_PATH } from '../paths'
 
 export interface GenerateOptions {
   readonly extensions: readonly CollectedExtension[]
-}
-
-const scopeNamePattern = /^[a-z0-9-][a-z0-9._-]{0,210}$/u
-
-function getScopeName({ source, extension }: CollectedExtension): string {
-  if (extension.name !== 'verdaccio' || extension.type !== 'scope') {
-    throw new Error(`Unsupported Verdaccio extension from ${source}: ${extension.name}/${extension.type}.`)
-  }
-
-  const { config } = extension
-  if (
-    typeof config !== 'object'
-    || config === null
-    || !('name' in config)
-    || typeof config.name !== 'string'
-    || !scopeNamePattern.test(config.name)
-    || Object.keys(config).some(key => key !== 'name')
-  ) {
-    throw new Error(`Invalid Verdaccio scope from ${source}. Expected a lowercase npm scope name without @ and no additional fields.`)
-  }
-
-  return config.name
 }
 
 export async function generate(
   context: OperationContext,
   { extensions }: GenerateOptions,
 ): Promise<ReadonlyMap<string, string>> {
-  const scopes = new Set(extensions.map(getScopeName))
+  const scopes = new Set(extensions
+    .filter(({ extension }) => isScope(extension))
+    .map(extension => parseScope(extension).name),
+  )
+
   scopes.delete('infra')
 
-  const basePath = new URL('configuration/config.yaml', import.meta.resolve('@infra/service-verdaccio/package.json'))
-  const base = await readFile(basePath, { encoding: 'utf8', signal: context.signal })
+  const base = await readFile(BASE_CONFIG_YAML_PATH, {
+    encoding: 'utf8',
+    signal: context.signal,
+  })
   const configuration = parseDocument(base)
   if (configuration.errors.length > 0) {
     throw new Error('Invalid Verdaccio base configuration.', { cause: configuration.errors[0] })
