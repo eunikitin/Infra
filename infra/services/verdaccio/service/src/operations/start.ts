@@ -6,10 +6,10 @@ import { prepareStorage } from '../lib/storage'
 import { getConfigYamlPath, getHtpasswdPath } from '../paths'
 
 export async function start(context: OperationContext): Promise<void> {
-  const configPath = getConfigYamlPath(context.paths.root)
+  const configPath = getConfigYamlPath(context.rootPath)
   await Promise.all([
     requireNonEmptyFile(configPath),
-    requireNonEmptyFile(getHtpasswdPath(context.paths.root)),
+    requireNonEmptyFile(getHtpasswdPath(context.rootPath)),
   ])
   const configSha256 = await fileSha256(configPath, context.signal)
 

@@ -1,7 +1,7 @@
 import type { ConfigurationChangeReaction, ConfigurationChanges, OperationContext } from '@infra/core'
 import { getComposeConfigHash } from '@infra/docker'
 import { fileSha256, sha256 } from '@infra/fs'
-import { composeEnvironment, inspectVerdaccio, verdaccioComposeOptions } from '../lib/compose'
+import { composeEnvironment, getServiceHealth, verdaccioComposeOptions } from '../lib/compose'
 import { start } from '../operations/start'
 import { getConfigYamlPath } from '../paths'
 
@@ -21,15 +21,16 @@ export async function getConfigurationChangeReaction(
 
   const configSha256 = sha256(configuration.after)
   const environment = await composeEnvironment(context, configSha256)
-  const [composeHash, { ready, containers }] = await Promise.all([
+  const [composeHash, { ready, container }] = await Promise.all([
     getComposeConfigHash('verdaccio', verdaccioComposeOptions(context, environment)),
-    inspectVerdaccio(context),
+    getServiceHealth(context),
   ])
 
-  const matches = ready && containers.every(container =>
-    container.labels['infra.verdaccio.config-sha256'] === configSha256
-    && container.labels['com.docker.compose.config-hash'] === composeHash,
-  )
+  const matches = ready
+    && container
+    && container.labels['infra.verdaccio.config-sha256'] === configSha256
+    && container.labels['com.docker.compose.config-hash'] === composeHash
+
   if (matches) {
     return {
       type: 'none',
@@ -45,7 +46,7 @@ export async function getConfigurationChangeReaction(
     requiresConfirmation: false,
     backup: { type: 'none' },
     apply: async () => {
-      if (await fileSha256(getConfigYamlPath(context.paths.root), context.signal) !== configSha256) {
+      if (await fileSha256(getConfigYamlPath(context.rootPath), context.signal) !== configSha256) {
         throw new Error('Published Verdaccio config.yaml does not match the prepared configuration.')
       }
       await start(context)

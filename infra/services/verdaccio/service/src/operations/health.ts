@@ -1,5 +1,5 @@
 import type { OperationContext } from '@infra/core'
-import { inspectVerdaccio } from '../lib/compose'
+import { getServiceHealth } from '../lib/compose'
 
 export interface VerdaccioHealth {
   readonly running: boolean
@@ -7,6 +7,6 @@ export interface VerdaccioHealth {
 }
 
 export async function health(context: OperationContext): Promise<VerdaccioHealth> {
-  const { running, ready } = await inspectVerdaccio(context)
+  const { running, ready } = await getServiceHealth(context)
   return { running, ready }
 }

@@ -17,7 +17,7 @@ export function storageOwner({ uid, gid }: Stats): { uid: number, gid: number } 
 
 export async function prepareStorage(context: OperationContext): Promise<void> {
   context.signal?.throwIfAborted()
-  const path = getStoragePath(context.paths.root)
+  const path = getStoragePath(context.rootPath)
   await mkdir(path, { mode: 0o700, recursive: true })
 
   if (process.platform === 'win32') {
