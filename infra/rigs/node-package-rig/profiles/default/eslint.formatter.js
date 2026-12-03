@@ -1,9 +1,18 @@
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
 
-const workspaceRoot = fileURLToPath(new URL('../../', import.meta.url))
+function findWorkspaceRoot(cwd) {
+  let directory = cwd
+  while (!existsSync(join(directory, 'pnpm-workspace.yaml'))) {
+    const parent = dirname(directory)
+    if (parent === directory || existsSync(join(directory, '.git')))
+      return cwd
+    directory = parent
+  }
+  return directory
+}
 
 function formatCount(count, noun) {
   const suffix = count === 1
@@ -12,7 +21,7 @@ function formatCount(count, noun) {
   return `${count} ${noun}${suffix}`
 }
 
-function groupDiagnostics(results) {
+function groupDiagnostics(results, workspaceRoot) {
   const groups = new Map()
   const files = new Set()
 
@@ -53,8 +62,8 @@ function groupDiagnostics(results) {
   return { groups, fileCount: files.size }
 }
 
-function formatCompact(results) {
-  const { groups, fileCount } = groupDiagnostics(results)
+function formatCompact(results, workspaceRoot) {
+  const { groups, fileCount } = groupDiagnostics(results, workspaceRoot)
   if (groups.size === 0)
     return 'ESLint: OK'
 
@@ -80,10 +89,10 @@ function formatCompact(results) {
 }
 
 export default async function format(results, context) {
-  if (process.env.INFRA_OUTPUT_FORMAT === 'compact')
-    return formatCompact(results)
-
   const { cwd, color, maxWarningsExceeded } = context
+  if (process.env.INFRA_OUTPUT_FORMAT === 'compact')
+    return formatCompact(results, findWorkspaceRoot(cwd))
+
   // Resolve ESLint from the package running lint.
   const require = createRequire(join(cwd, 'package.json'))
   const { ESLint } = require('eslint')

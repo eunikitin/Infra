@@ -24,7 +24,6 @@
         "default",
         "{workspaceRoot}/.gitignore",
         "{workspaceRoot}/infra/rigs/node-package-rig/**/*",
-        "{workspaceRoot}/tools/diagnostics/eslint.mjs",
         { "env": "INFRA_OUTPUT_FORMAT" }
       ],
       "outputs": []

@@ -7,6 +7,7 @@
   "exports": {
     "./profiles/default/tsconfig.json": "./profiles/default/tsconfig.json",
     "./profiles/default/eslint.config.js": "./profiles/default/eslint.config.js",
+    "./profiles/default/eslint.formatter.js": "./profiles/default/eslint.formatter.js",
     "./profiles/default/tsdown.config": {
       "types": "./profiles/default/tsdown.config.d.ts",
       "default": "./profiles/default/tsdown.config.js"

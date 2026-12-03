@@ -20,7 +20,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "lint": "eslint --cache",
+    "lint": "eslint --cache --format ./node_modules/@infra/node-package-rig/profiles/default/eslint.formatter.js",
     "prepack": "pnpm run build",
     "typecheck": "tsc"
   },
