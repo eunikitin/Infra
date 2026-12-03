@@ -20,8 +20,8 @@
 - [x] Создать `@infra/service-verdaccio` в `infra/services/verdaccio/service/`.
 - [x] Реализовать Declaration API для scope, генерацию config.yaml из исходной конфигурации и собранных расширений.
 - [x] Реализовать сравнение конфигураций, получение реакции и применение через штатный механизм Verdaccio.
-- [ ] Подготовить операции запуска и проверки работоспособности.
-- [ ] Разделить Configuration API (`generate`, `getConfigurationChangeReaction`) и Operations API Verdaccio; вынести сравнение файлов в общий инструмент Infra, скрыть детали реализации операций в `lib/`.
+- [x] Подготовить операции запуска и проверки работоспособности.
+- [x] Разделить Configuration API (`generate`, `getConfigurationChangeReaction`) и Operations API Verdaccio; вынести сравнение файлов в общий инструмент Infra, скрыть детали реализации операций в `lib/`.
 - [ ] Проверить добавление scope FateMystery и GuildMaster, конфликт деклараций, повторную синхронизацию без изменений.
 
 **Результат:** из TypeScript-деклараций формируется рабочий реестр с необходимыми scope. Изменение правил не удаляет опубликованные пакеты.

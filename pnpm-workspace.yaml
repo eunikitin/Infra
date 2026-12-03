@@ -3,7 +3,9 @@ packages:
   - infra/packages/docker
   - infra/packages/fs
   - infra/packages/lock
+  - infra/packages/methodology
   - infra/packages/orchestration
+  - infra/packages/project
   - infra/packages/yaml
   - infra/services/*/service
   - tools/cli
