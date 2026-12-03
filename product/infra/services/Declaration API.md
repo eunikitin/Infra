@@ -12,18 +12,19 @@ interface ScopeConfig {
 }
 
 export interface ScopeExtension extends ServiceExtension<ScopeConfig> {
-    readonly name: 'verdaccio';
     readonly type: 'scope';
 }
 
-export function scope(config: ScopeConfig): ScopeExtension {
+export function scope(config: ScopeConfig, name = 'verdaccio'): ScopeExtension {
     return {
-        name: 'verdaccio',
+        name,
         type: 'scope',
         config,
     };
 }
 ```
+
+Стандартное имя получателя можно переопределить при создании декларации, например `scope(config, 'verdaccio.management')`. Привязка определяется при инициализации потребителя согласно [[product/infra/clusters/Адресация|адресации]].
 
 ## Иерархический интерфейс
 
@@ -74,7 +75,7 @@ const credentials = {
 };
 ```
 
-При создании `kv` путь namespace переносится в `config.namespace`. При создании `credentials` переносятся namespace и путь secrets engine. Родительские декларации остаются неизменными.
+При создании `kv` путь namespace переносится в `config.namespace`. При создании `credentials` переносятся namespace и путь secrets engine. Дочерние декларации наследуют также адрес экземпляра сервиса из родительской декларации. Родительские декларации остаются неизменными.
 
 В данном примере источник явно передаёт `extensions: [namespace, kv, credentials]`. Если родительский ресурс уже существует, его не требуется объявлять повторно; сервис проверяет необходимые зависимости.
 
