@@ -2,6 +2,10 @@
 .local/
 /.nx/
 node_modules/
+dist/
+!/tools/client/dist/
+.cache/
+.eslintcache
 coverage/
 *.log
 .env

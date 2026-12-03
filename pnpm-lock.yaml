@@ -181,24 +181,15 @@ importers:
 
   infra/packages/core:
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -208,24 +199,15 @@ importers:
 
   infra/packages/docker:
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -235,24 +217,15 @@ importers:
 
   infra/packages/fs:
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -266,9 +239,9 @@ importers:
         specifier: ^4.1.2
         version: 4.1.2
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -278,15 +251,6 @@ importers:
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -300,24 +264,15 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -337,24 +292,15 @@ importers:
         specifier: workspace:*
         version: link:../../services/verdaccio/service
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -368,24 +314,15 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -399,6 +336,24 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  infra/rigs/node-package-rig:
+    dependencies:
       '@antfu/eslint-config':
         specifier: ^10.0.0
         version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
@@ -442,24 +397,15 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../../rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
@@ -476,24 +422,15 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0
     devDependencies:
-      '@antfu/eslint-config':
-        specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../infra/rigs/node-package-rig
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(supports-color@7.2.0)
-      eslint-plugin-slop:
-        specifier: ^0.1.3
-        version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
-      eslint-plugin-sonarjs:
-        specifier: ^4.2.2
-        version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
-      publint:
-        specifier: ^0.3.25
-        version: 0.3.25
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)

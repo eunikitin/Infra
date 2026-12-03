@@ -7,6 +7,7 @@ packages:
   - infra/packages/orchestration
   - infra/packages/project
   - infra/packages/yaml
+  - infra/rigs/node-package-rig
   - infra/services/*/service
   - tools/cli
 

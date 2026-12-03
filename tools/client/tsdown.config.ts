@@ -1,10 +1,11 @@
-import { defineConfig } from 'tsdown'
+import baseConfig from '@infra/node-package-rig/profiles/default/tsdown.config'
+import { defineConfig } from 'tsdown/config'
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  ...baseConfig,
   deps: {
     alwaysBundle: ['@infra/hosts', 'commander', 'proper-lockfile', 'smol-toml'],
   },
   dts: false,
-  publint: true,
+  exports: false,
 })

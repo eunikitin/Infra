@@ -1,27 +1,8 @@
-import { defineConfig } from 'tsdown'
+import baseConfig from '@infra/node-package-rig/profiles/default/tsdown.config'
+import { defineConfig } from 'tsdown/config'
 
 export default defineConfig({
-  entry: [
-    'src/index.ts',
-  ],
-  deps: {
-    alwaysBundle: [
-      '@infra/core',
-      '@infra/env-openbao',
-      '@infra/hosts',
-      '@infra/opentofu',
-      '@infra/operation-bootstrap',
-      '@infra/operation-reset',
-      '@infra/operation-runner',
-      '@infra/service-authentik',
-      '@infra/service-dagu',
-      '@infra/service-langfuse',
-      '@infra/service-nginx',
-      '@infra/service-openbao',
-      '@infra/service-opentofu-state',
-      'proper-lockfile',
-    ],
-  },
+  ...baseConfig,
   dts: false,
-  publint: true,
+  exports: false,
 })

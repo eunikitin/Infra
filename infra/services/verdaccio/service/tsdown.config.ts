@@ -1,11 +1,8 @@
-import { defineConfig } from 'tsdown'
+import baseConfig from '@infra/node-package-rig/profiles/default/tsdown.config'
+import { mergeConfig } from 'tsdown/config'
 
-export default defineConfig({
+export default mergeConfig(baseConfig, {
   entry: {
-    index: 'src/index.ts',
     declarations: 'src/declarations/scope.ts',
   },
-  dts: true,
-  exports: true,
-  publint: true,
 })

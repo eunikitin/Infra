@@ -36,6 +36,7 @@
 |---|---|
 | `infra/compose/` | Docker Compose: состав контейнеров, сети, volumes и зависимости. |
 | `infra/packages/` | Общие TypeScript-пакеты: базовые контракты деклараций, контекст выполнения, общие API и независимый Backup Manager. |
+| `infra/rigs/` | Пакеты общих инженерных настроек. Правила подключения описаны в [архитектуре Infra](./product/Архитектура.md#инженерные-настройки-пакетов). |
 | `infra/services/<service>/container/` | Упаковка контейнеров сервиса. |
 | `infra/services/<service>/service/` | Сервисный пакет: Declaration API, Resources, Resolve API, Configuration API, Operations API, исходные конфигурации и миграции. |
 | `infra/projects/` | Проектные пакеты деклараций. |
