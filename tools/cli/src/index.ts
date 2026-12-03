@@ -2,12 +2,8 @@
 
 import process from 'node:process'
 import { log } from '@clack/prompts'
-import { registerBootstrapCommand } from '@infra/operation-bootstrap'
-import { registerResetCommand } from '@infra/operation-reset'
 import { Command } from 'commander'
 import packageJson from '../package.json' with { type: 'json' }
-import { registerHealthCommand } from './commands/health'
-import { registerOperationCommand } from './commands/operation'
 
 const program = new Command()
   .name('infra')
@@ -24,11 +20,6 @@ const program = new Command()
     },
   })
   .action(() => program.outputHelp())
-
-registerBootstrapCommand(program)
-registerResetCommand(program)
-registerOperationCommand(program)
-registerHealthCommand(program)
 
 program.parseAsync().catch((error: unknown) => {
   const message = error instanceof Error

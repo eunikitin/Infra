@@ -6,11 +6,10 @@ packages:
   - infra/packages/orchestration
   - infra/packages/yaml
   - infra/services/*/service
+  - tools/cli
 
   # Эти пакеты зависят от прежних сервисных пакетов в automation/.
   - '!infra/automation/*'
-  - '!tools/*'
-  - '!tools/cli'
   - '!infra/automation/bootstrap'
   - '!infra/automation/reset'
 allowBuilds:
