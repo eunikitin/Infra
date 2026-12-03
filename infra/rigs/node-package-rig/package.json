@@ -8,7 +8,7 @@
     "./profiles/default/tsconfig.json": "./profiles/default/tsconfig.json",
     "./profiles/default/eslint.config.js": "./profiles/default/eslint.config.js",
     "./profiles/default/tsdown.config": {
-      "types": "./profiles/default/tsdown.config.ts",
+      "types": "./profiles/default/tsdown.config.d.ts",
       "default": "./profiles/default/tsdown.config.js"
     }
   },
@@ -16,15 +16,15 @@
     "profiles"
   ],
   "peerDependencies": {
-    "@types/node": "^26.6.6",
-    "eslint": "^10.15.0",
-    "tsdown": "^0.23.7",
-    "typescript": "^6.0.3"
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   },
   "dependencies": {
-    "@antfu/eslint-config": "^10.0.0",
-    "eslint-plugin-slop": "^0.1.3",
-    "eslint-plugin-sonarjs": "^4.2.2",
-    "publint": "^0.3.25"
+    "@antfu/eslint-config": "catalog:",
+    "eslint-plugin-slop": "catalog:",
+    "eslint-plugin-sonarjs": "catalog:",
+    "publint": "catalog:"
   }
 }

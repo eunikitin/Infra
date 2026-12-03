@@ -171,6 +171,48 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@antfu/eslint-config':
+      specifier: ^10.0.0
+      version: 10.0.0
+    '@clack/prompts':
+      specifier: ^1.9.0
+      version: 1.9.0
+    '@types/node':
+      specifier: ^26.6.6
+      version: 26.6.6
+    '@types/proper-lockfile':
+      specifier: ^4.1.4
+      version: 4.1.4
+    commander:
+      specifier: ^15.1.0
+      version: 15.1.0
+    eslint:
+      specifier: ^10.15.0
+      version: 10.15.0
+    eslint-plugin-slop:
+      specifier: ^0.1.3
+      version: 0.1.3
+    eslint-plugin-sonarjs:
+      specifier: ^4.2.2
+      version: 4.2.2
+    proper-lockfile:
+      specifier: ^4.1.2
+      version: 4.1.2
+    publint:
+      specifier: ^0.3.25
+      version: 0.3.25
+    tsdown:
+      specifier: ^0.23.7
+      version: 0.23.7
+    typescript:
+      specifier: ^6.0.3
+      version: 6.0.3
+    yaml:
+      specifier: ^2.9.1
+      version: 2.9.1
+
 importers:
 
   .:
@@ -185,16 +227,16 @@ importers:
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/docker:
@@ -203,16 +245,16 @@ importers:
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/fs:
@@ -221,41 +263,41 @@ importers:
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/lock:
     dependencies:
       proper-lockfile:
-        specifier: ^4.1.2
+        specifier: 'catalog:'
         version: 4.1.2
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       '@types/proper-lockfile':
-        specifier: ^4.1.4
+        specifier: 'catalog:'
         version: 4.1.4
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/methodology:
@@ -268,16 +310,16 @@ importers:
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/orchestration:
@@ -296,16 +338,16 @@ importers:
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/project:
@@ -318,65 +360,65 @@ importers:
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/packages/yaml:
     dependencies:
       yaml:
-        specifier: ^2.9.1
+        specifier: 'catalog:'
         version: 2.9.1
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*
         version: link:../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/rigs/node-package-rig:
     dependencies:
       '@antfu/eslint-config':
-        specifier: ^10.0.0
+        specifier: 'catalog:'
         version: 10.0.0(@typescript-eslint/typescript-estree@8.73.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.73.0(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-slop@0.1.3(eslint@10.15.0(supports-color@7.2.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(supports-color@7.2.0)))(eslint@10.15.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       eslint-plugin-slop:
-        specifier: ^0.1.3
+        specifier: 'catalog:'
         version: 0.1.3(eslint@10.15.0(supports-color@7.2.0))
       eslint-plugin-sonarjs:
-        specifier: ^4.2.2
+        specifier: 'catalog:'
         version: 4.2.2(eslint@10.15.0(supports-color@7.2.0))
       publint:
-        specifier: ^0.3.25
+        specifier: 'catalog:'
         version: 0.3.25
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   infra/services/verdaccio/service:
@@ -394,48 +436,48 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/yaml
       yaml:
-        specifier: ^2.9.1
+        specifier: 'catalog:'
         version: 2.9.1
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*
         version: link:../../../rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   tools/cli:
     dependencies:
       '@clack/prompts':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       commander:
-        specifier: ^15.1.0
+        specifier: 'catalog:'
         version: 15.1.0
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*
         version: link:../../infra/rigs/node-package-rig
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.6
       eslint:
-        specifier: ^10.15.0
+        specifier: 'catalog:'
         version: 10.15.0(supports-color@7.2.0)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
 packages:

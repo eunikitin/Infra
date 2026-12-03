@@ -28,13 +28,13 @@
     "@infra/docker": "workspace:*",
     "@infra/fs": "workspace:*",
     "@infra/yaml": "workspace:*",
-    "yaml": "^2.9.1"
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@infra/node-package-rig": "workspace:*",
-    "@types/node": "^26.6.6",
-    "eslint": "^10.15.0",
-    "tsdown": "^0.23.7",
-    "typescript": "^6.0.3"
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

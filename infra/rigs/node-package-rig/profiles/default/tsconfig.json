@@ -5,9 +5,9 @@
     "module": "Preserve",
     "types": ["node"],
     "strict": true,
-    "noEmit": true,
     "declaration": true,
     "declarationMap": true,
+    "noEmit": true,
     "esModuleInterop": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true

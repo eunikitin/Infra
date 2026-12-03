@@ -22,7 +22,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@clack/prompts": "^1.9.0",
+    "@clack/prompts": "catalog:",
     "@infra/core": "workspace:*",
     "@infra/env-openbao": "workspace:*",
     "@infra/hosts": "workspace:*",
@@ -35,13 +35,13 @@
     "@infra/service-openbao": "workspace:*",
     "@infra/service-opentofu-state": "workspace:*",
     "@infra/service-verdaccio": "workspace:*",
-    "commander": "^15.1.0"
+    "commander": "catalog:"
   },
   "devDependencies": {
     "@infra/node-package-rig": "workspace:*",
-    "@types/node": "^26.6.6",
-    "eslint": "^10.15.0",
-    "tsdown": "^0.23.7",
-    "typescript": "^6.0.3"
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

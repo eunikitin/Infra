@@ -22,14 +22,14 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "proper-lockfile": "^4.1.2"
+    "proper-lockfile": "catalog:"
   },
   "devDependencies": {
     "@infra/node-package-rig": "workspace:*",
-    "@types/node": "^26.6.6",
-    "@types/proper-lockfile": "^4.1.4",
-    "eslint": "^10.15.0",
-    "tsdown": "^0.23.7",
-    "typescript": "^6.0.3"
+    "@types/node": "catalog:",
+    "@types/proper-lockfile": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }
