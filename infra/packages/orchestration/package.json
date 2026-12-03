@@ -17,7 +17,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "lint": "eslint --cache",
+    "lint": "eslint --cache --format ../../../tools/diagnostics/eslint.mjs",
     "prepack": "pnpm run build",
     "typecheck": "tsc"
   },

@@ -13,3 +13,5 @@ packages:
   - '!tools/cli'
   - '!infra/automation/bootstrap'
   - '!infra/automation/reset'
+allowBuilds:
+  nx: true

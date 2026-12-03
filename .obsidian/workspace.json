@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "product/infra/services/Configuration API.md",
+                "file": "product/ROADMAP.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Configuration API"
+              "title": "ROADMAP"
             }
           }
         ]
@@ -190,25 +190,25 @@
   },
   "active": "85d8c15bc726cdbe",
   "lastOpenFiles": [
-    "data/dagu/data/scheduler/checkpoint.json.tmp.3884596504",
-    "_tmp_50748_2295ffd4",
-    "infra/services/verdaccio/service/dist/index.mjs",
-    "infra/services/verdaccio/service/dist/index.d.mts",
-    "infra/services/verdaccio/service/dist/declarations.mjs",
-    "infra/services/verdaccio/service/dist/declarations.d.mts",
-    "infra/services/verdaccio/service/dist",
-    "_tmp_51688_2a0b42ec",
-    "infra/packages/core/dist/index.mjs",
-    "infra/packages/core/dist/index.d.mts",
-    "infra/packages/core/dist",
+    "data/opentofu-state/pgdata/18/docker/pg_logical/replorigin_checkpoint.tmp",
+    "data/opentofu-state/pgdata/18/docker/base/16384/pg_internal.init",
+    "data/opentofu-state/pgdata/18/docker/base/16384/pg_internal.init.42",
+    "data/opentofu-state/pgdata/18/docker/global/pg_internal.init",
+    "data/opentofu-state/pgdata/18/docker/global/pg_internal.init.42",
+    "data/opentofu-state/pgdata/18/docker/postmaster.pid",
+    "data/opentofu-state/pgdata/18/docker/pg_stat/pgstat.stat",
+    "data/opentofu-state/pgdata/18/docker/pg_stat/pgstat.tmp",
+    "data/opentofu-state/pgdata/18/docker/base/16384/pg_internal.init.57",
+    "data/opentofu-state/pgdata/18/docker/global/pg_internal.init.57",
+    "data/dagu/data/scheduler/checkpoint.json.tmp.1098129823",
+    "product/infra/configuration/Управление конфигурацией.md",
+    "product/ROADMAP.md",
+    "product/infra/services/Configuration API.md",
     "product/infra/services/Сервисный пакет.md",
     "product/infra/services/Сервис.md",
-    "product/infra/configuration/Управление конфигурацией.md",
     "product/infra/configuration/Вычисляемая конфигурация.md",
     "product/infra/configuration/Генерация конфигурации.md",
     "product/infra/configuration/Применение конфигурации.md",
-    "product/infra/services/Configuration API.md",
-    "product/ROADMAP.md",
     "product/tools/Интерфейсы управления.md",
     "product/tools/Infra Client.md",
     "product/tools/Infra API.md",

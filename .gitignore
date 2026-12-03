@@ -1,5 +1,6 @@
 .tools/
 .local/
+/.nx/
 node_modules/
 coverage/
 *.log
