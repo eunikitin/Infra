@@ -5,7 +5,7 @@
   "private": true,
   "description": "Shared development configuration for Infra Node.js packages",
   "exports": {
-    "./profiles/default/tsconfig.json": "./profiles/default/tsconfig.json",
+    "./profiles/default/tsconfig.base.json": "./profiles/default/tsconfig.base.json",
     "./profiles/default/eslint.config.js": "./profiles/default/eslint.config.js",
     "./profiles/default/eslint.formatter.js": "./profiles/default/eslint.formatter.js",
     "./profiles/default/tsdown.config": {
