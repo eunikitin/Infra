@@ -10,14 +10,14 @@ const clustersPath = join(ROOT_PATH, 'clusters')
 export const clusters: readonly ClusterCompositionEntry[] = [
   {
     cluster: foundationCluster,
-    rootPath: join(clustersPath, 'foundation'),
+    clusterRootPath: join(clustersPath, 'foundation'),
   },
   {
     cluster: guildMasterCluster,
-    rootPath: join(clustersPath, 'guildmaster'),
+    clusterRootPath: join(clustersPath, 'guildmaster'),
   },
   {
     cluster: fateMysteryCluster,
-    rootPath: join(clustersPath, 'fatemystery'),
+    clusterRootPath: join(clustersPath, 'fatemystery'),
   },
 ]

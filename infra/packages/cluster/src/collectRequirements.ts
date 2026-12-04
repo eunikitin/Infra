@@ -13,10 +13,10 @@ export function collectRequirements(
     result.set(address, [])
   }
 
-  for (const { name: sourceCluster, components } of clusters) {
-    for (const { name: source, requires } of components) {
+  for (const { name: clusterName, components } of clusters) {
+    for (const { name: componentName, requires } of components) {
       if (!Array.isArray(requires)) {
-        throw new TypeError(`Invalid requirements for component "${source}.${sourceCluster}".`)
+        throw new TypeError(`Invalid requirements for component "${componentName}.${clusterName}".`)
       }
 
       for (const resource of requires) {
@@ -27,12 +27,12 @@ export function collectRequirements(
           || !resource.type.trim()
           || !('config' in resource)
         ) {
-          throw new TypeError(`Invalid resource from component "${source}.${sourceCluster}".`)
+          throw new TypeError(`Invalid resource from component "${componentName}.${clusterName}".`)
         }
 
-        const { address } = resolveService(resource.name, sourceCluster, services)
+        const { address } = resolveService(resource.serviceAddress, clusterName, services)
         const group = result.get(address) ?? []
-        group.push({ source, sourceCluster, resource })
+        group.push({ componentName, clusterName, resource })
         result.set(address, group)
       }
     }

@@ -7,7 +7,7 @@ export interface Cluster {
 
 export interface ClusterCompositionEntry {
   readonly cluster: Cluster
-  readonly rootPath: string
+  readonly clusterRootPath: string
 }
 
 export function makePublic<TService extends Service>(

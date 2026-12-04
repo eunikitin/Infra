@@ -34,7 +34,7 @@ export function verdaccioComposeOptions(
 ): ComposeOptions {
   const storagePath = getStoragePath(context)
   return {
-    cwd: context.rootPath,
+    cwd: context.clusterRootPath,
     signal: context.signal,
     composeFile: getComposePath(context.infrastructureRootPath),
     profile: 'verdaccio',

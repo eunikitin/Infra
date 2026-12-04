@@ -9,7 +9,7 @@ export async function applyConfigurationPlan(
   context.signal?.throwIfAborted()
 
   if (
-    plan.context.rootPath !== context.rootPath
+    plan.context.clusterRootPath !== context.clusterRootPath
     || plan.context.infrastructureRootPath !== context.infrastructureRootPath
     || plan.context.serviceName !== context.serviceName
   ) {
@@ -23,7 +23,7 @@ export async function applyConfigurationPlan(
   }
 
   const { getEnvironmentPath } = resolveServicePaths(context.serviceName)
-  const directory = getEnvironmentPath(context.rootPath)
+  const directory = getEnvironmentPath(context.clusterRootPath)
 
   context.logger.info(`Publishing configuration for ${plan.address}.`)
   await publishConfiguration(directory, plan.changes, context.signal)

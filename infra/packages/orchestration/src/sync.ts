@@ -9,15 +9,15 @@ import { resolveConfigurationTarget } from './resolveConfigurationTarget'
 export async function sync(
   context: OrchestrationContext,
   composition: readonly ClusterCompositionEntry[],
-  address: string,
+  serviceAddress: string,
 ): Promise<void> {
-  const target = resolveConfigurationTarget(context, composition, address)
+  const target = resolveConfigurationTarget(context, composition, serviceAddress)
   if (!target) {
     return
   }
 
   await withLock(
-    getOperationLockPath(target.context.rootPath),
+    getOperationLockPath(target.context.clusterRootPath),
     async () => {
       const plan = await prepareConfigurationPlan(target)
       await applyConfigurationPlan(target.context, plan)

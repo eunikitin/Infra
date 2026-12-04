@@ -15,13 +15,13 @@ export interface ConfigurationTarget {
 export function resolveConfigurationTarget(
   context: OrchestrationContext,
   composition: readonly ClusterCompositionEntry[],
-  address: string,
+  serviceAddress: string,
 ): ConfigurationTarget | undefined {
   context.signal?.throwIfAborted()
   const clusters = composition.map(({ cluster }) => cluster)
-  const instance = collectServices(clusters).get(address)
+  const instance = collectServices(clusters).get(serviceAddress)
   if (!instance) {
-    throw new Error(`Unknown service "${address}" in the composition.`)
+    throw new Error(`Unknown service "${serviceAddress}" in the composition.`)
   }
 
   const { configuration } = instance.service
@@ -29,9 +29,9 @@ export function resolveConfigurationTarget(
     return undefined
   }
 
-  const placement = composition.find(({ cluster }) => cluster.name === instance.cluster)
-  if (!placement || !isAbsolute(placement.rootPath)) {
-    throw new Error(`Cluster "${instance.cluster}" requires an absolute working root.`)
+  const placement = composition.find(({ cluster }) => cluster.name === instance.clusterName)
+  if (!placement || !isAbsolute(placement.clusterRootPath)) {
+    throw new Error(`Cluster "${instance.clusterName}" requires an absolute working root.`)
   }
   if (!isAbsolute(context.infrastructureRootPath)) {
     throw new Error('An absolute root is required for the shared infrastructure definitions.')
@@ -46,7 +46,7 @@ export function resolveConfigurationTarget(
     address: instance.address,
     context: {
       ...context,
-      rootPath: placement.rootPath,
+      clusterRootPath: placement.clusterRootPath,
       serviceName: instance.service.name,
     },
     configuration,

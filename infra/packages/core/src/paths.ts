@@ -36,17 +36,17 @@ export function getComposePath(infrastructureRootPath: string): string {
 // eslint-disable-next-line ts/explicit-function-return-type
 export function resolveServicePaths(serviceName: string) {
   return {
-    getDataPath: (rootPath: string) =>
-      join(getDataPath(rootPath), serviceName),
+    getDataPath: (clusterRootPath: string) =>
+      join(getDataPath(clusterRootPath), serviceName),
 
-    getEnvironmentPath: (rootPath: string) =>
-      join(getEnvironmentPath(rootPath), serviceName),
+    getEnvironmentPath: (clusterRootPath: string) =>
+      join(getEnvironmentPath(clusterRootPath), serviceName),
 
-    getSecretsPath: (rootPath: string) =>
-      join(getSecretsPath(rootPath), serviceName),
+    getSecretsPath: (clusterRootPath: string) =>
+      join(getSecretsPath(clusterRootPath), serviceName),
 
-    getLogsPath: (rootPath: string) =>
-      join(getLogsPath(rootPath), serviceName),
+    getLogsPath: (clusterRootPath: string) =>
+      join(getLogsPath(clusterRootPath), serviceName),
   }
 }
 

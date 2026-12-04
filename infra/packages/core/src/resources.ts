@@ -1,11 +1,11 @@
 export interface Resource<TConfig = unknown> {
-  readonly name: string
+  readonly serviceAddress: string
   readonly type: string
   readonly config: TConfig
 }
 
 export interface CollectedResource {
-  readonly source: string
-  readonly sourceCluster: string
+  readonly componentName: string
+  readonly clusterName: string
   readonly resource: Resource
 }

@@ -2,30 +2,29 @@ import type { ServiceInstance } from './collectServices'
 import { isAddressPart } from './isAddressPart'
 
 export function resolveService(
-  address: string,
-  sourceCluster: string,
+  serviceAddress: string,
+  requestingClusterName: string,
   services: ReadonlyMap<string, ServiceInstance>,
 ): ServiceInstance {
-  if (!isAddressPart(sourceCluster)) {
-    throw new Error(`Invalid source cluster name "${String(sourceCluster)}".`)
+  if (!isAddressPart(requestingClusterName)) {
+    throw new Error(`Invalid source cluster name "${String(requestingClusterName)}".`)
   }
 
-  const [name, cluster = sourceCluster, ...rest] = typeof address === 'string'
-    ? address.split('.')
+  const [serviceName, clusterName = requestingClusterName, ...rest] = typeof serviceAddress === 'string'
+    ? serviceAddress.split('.')
     : []
-  if (!isAddressPart(name) || !isAddressPart(cluster) || rest.length > 0) {
-    throw new Error(`Invalid service address "${String(address)}" from cluster "${sourceCluster}".`)
+  if (!isAddressPart(serviceName) || !isAddressPart(clusterName) || rest.length > 0) {
+    throw new Error(`Invalid service address "${String(serviceAddress)}" from cluster "${requestingClusterName}".`)
   }
 
-  const fullAddress = `${name}.${cluster}`
+  const fullAddress = `${serviceName}.${clusterName}`
   const instance = services.get(fullAddress)
   if (!instance) {
-    throw new Error(`Unknown service "${fullAddress}" requested from cluster "${sourceCluster}".`)
+    throw new Error(`Unknown service "${fullAddress}" requested from cluster "${requestingClusterName}".`)
   }
 
-  const { service } = instance
-  if (cluster !== sourceCluster && (!('public' in service) || service.public !== true)) {
-    throw new Error(`Service "${fullAddress}" is private to cluster "${cluster}" and inaccessible from "${sourceCluster}".`)
+  if (clusterName !== requestingClusterName && instance.service.public !== true) {
+    throw new Error(`Service "${fullAddress}" is private to cluster "${clusterName}" and inaccessible from "${requestingClusterName}".`)
   }
 
   return instance

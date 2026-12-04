@@ -4,7 +4,7 @@ import { isAddressPart } from './isAddressPart'
 
 export interface ServiceInstance {
   readonly address: string
-  readonly cluster: string
+  readonly clusterName: string
   readonly service: Service
 }
 
@@ -26,19 +26,19 @@ export function collectServices(clusters: readonly Cluster[]): Map<string, Servi
   const services = new Map<string, ServiceInstance>()
   const clusterNames = new Set<string>()
 
-  for (const { name: cluster, components } of clusters) {
-    registerName(cluster, clusterNames, 'the cluster composition')
+  for (const { name: clusterName, components } of clusters) {
+    registerName(clusterName, clusterNames, 'the cluster composition')
 
     if (!Array.isArray(components)) {
-      throw new TypeError(`Invalid components for cluster "${cluster}".`)
+      throw new TypeError(`Invalid components for cluster "${clusterName}".`)
     }
     const componentNames = new Set<string>()
     for (const component of components) {
-      registerName(component.name, componentNames, `cluster "${cluster}"`)
+      registerName(component.name, componentNames, `cluster "${clusterName}"`)
 
       if (isService(component)) {
-        const address = `${component.name}.${cluster}`
-        services.set(address, { address, cluster, service: component })
+        const address = `${component.name}.${clusterName}`
+        services.set(address, { address, clusterName, service: component })
       }
     }
   }

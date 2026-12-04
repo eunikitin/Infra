@@ -7,7 +7,7 @@ export interface Logger {
 
 export interface OperationContext {
   /** Working root of the cluster hosting the service. */
-  readonly rootPath: string
+  readonly clusterRootPath: string
   /** Root containing the shared infra/ definitions. */
   readonly infrastructureRootPath: string
   readonly serviceName: string

@@ -19,13 +19,13 @@ export function buildDependencyGraph(
       throw new Error(`Unknown service recipient "${recipient}".`)
     }
 
-    for (const { source, sourceCluster } of group) {
-      const sourceAddress = `${source}.${sourceCluster}`
-      const dependencies = graph.get(sourceAddress)
+    for (const { componentName, clusterName } of group) {
+      const componentAddress = `${componentName}.${clusterName}`
+      const dependencies = graph.get(componentAddress)
       if (!dependencies) {
-        throw new Error(`Unknown source component "${sourceAddress}".`)
+        throw new Error(`Unknown source component "${componentAddress}".`)
       }
-      if (sourceAddress !== recipient) {
+      if (componentAddress !== recipient) {
         dependencies.add(recipient)
       }
     }

@@ -17,9 +17,9 @@ export interface ConfigurationPlan {
 export async function generateConfigurationPlan(
   context: OrchestrationContext,
   composition: readonly ClusterCompositionEntry[],
-  address: string,
+  serviceAddress: string,
 ): Promise<ConfigurationPlan | undefined> {
-  const target = resolveConfigurationTarget(context, composition, address)
+  const target = resolveConfigurationTarget(context, composition, serviceAddress)
   if (target) {
     return prepareConfigurationPlan(target)
   }
@@ -30,7 +30,7 @@ export async function prepareConfigurationPlan(
 ): Promise<ConfigurationPlan> {
   const files = await configuration.generate(context, { resources })
   const { getEnvironmentPath } = resolveServicePaths(context.serviceName)
-  const changes = await compareConfiguration(getEnvironmentPath(context.rootPath), files, context.signal)
+  const changes = await compareConfiguration(getEnvironmentPath(context.clusterRootPath), files, context.signal)
   const reaction = await configuration.getConfigurationChangeReaction(context, { changes })
 
   return {

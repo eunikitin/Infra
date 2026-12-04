@@ -10,7 +10,7 @@ export function isScope(resource: Resource): boolean {
 }
 
 export function parseScope(collected: CollectedResource): ScopeConfig {
-  const { source, sourceCluster, resource } = collected
+  const { componentName, clusterName, resource } = collected
   if (!isScope(resource)) {
     throw new UnsupportedResourceError(collected)
   }
@@ -24,7 +24,7 @@ export function parseScope(collected: CollectedResource): ScopeConfig {
     || !scopeNamePattern.test(config.name)
     || Object.keys(config).some(key => key !== 'name')
   ) {
-    throw new InvalidScopeConfigError(`${source}.${sourceCluster}`)
+    throw new InvalidScopeConfigError(`${componentName}.${clusterName}`)
   }
 
   return {

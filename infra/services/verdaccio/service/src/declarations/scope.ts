@@ -4,6 +4,6 @@ export interface ScopeConfig {
   readonly name: string
 }
 
-export function scope(config: ScopeConfig, name = 'verdaccio'): Resource<ScopeConfig> {
-  return { name, type: 'scope', config }
+export function scope(config: ScopeConfig, serviceAddress = 'verdaccio'): Resource<ScopeConfig> {
+  return { serviceAddress, type: 'scope', config }
 }
