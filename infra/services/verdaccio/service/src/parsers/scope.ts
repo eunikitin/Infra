@@ -3,10 +3,10 @@ import type { ScopeConfig } from '../declarations/scope'
 import { UnsupportedExtensionError } from '@infra/core'
 import { InvalidScopeConfigError } from '../errors/InvalidScopeConfig.error'
 
-const scopeNamePattern = /^[a-z0-9-][a-z0-9._-]{0,210}$/u
+const scopeNamePattern = /^@?[a-z0-9-][a-z0-9._-]{0,210}$/u
 
 export function isScope(extension: Extension): boolean {
-  return extension.name === 'verdaccio' && extension.type === 'scope'
+  return extension.type === 'scope'
 }
 
 export function parseScope(collected: CollectedExtension): ScopeConfig {
@@ -27,5 +27,7 @@ export function parseScope(collected: CollectedExtension): ScopeConfig {
     throw new InvalidScopeConfigError(source)
   }
 
-  return { name: config.name }
+  return {
+    name: config.name.replace(/^@/u, ''),
+  }
 }

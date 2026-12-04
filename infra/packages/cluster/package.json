@@ -1,0 +1,34 @@
+{
+  "name": "@infra/cluster",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cluster composition contract for Infra",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "lint": "eslint --cache --format ./node_modules/@infra/node-package-rig/profiles/default/eslint.formatter.js",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@infra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@infra/node-package-rig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

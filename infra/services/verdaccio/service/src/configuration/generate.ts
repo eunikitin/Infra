@@ -13,7 +13,7 @@ export async function generate(
   { extensions }: GenerateOptions,
 ): Promise<ReadonlyMap<string, string>> {
   const scopes = new Set(extensions
-    .filter(({ extension }) => isScope(extension))
+    .filter(({ extension }) => extension.name === 'verdaccio' && isScope(extension))
     .map(extension => parseScope(extension).name)
     .filter(name => name !== 'infra'),
   )

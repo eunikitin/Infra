@@ -221,6 +221,162 @@ importers:
         specifier: ^24.1.0
         version: 24.1.0(typescript@6.0.3)
 
+  clusters/fatemystery/cluster:
+    dependencies:
+      '@fatemystery/project':
+        specifier: workspace:*
+        version: link:../project
+      '@infra/cluster':
+        specifier: workspace:*
+        version: link:../../../infra/packages/cluster
+      '@infra/project':
+        specifier: workspace:*
+        version: link:../../../infra/packages/project
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../../infra/rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  clusters/fatemystery/project:
+    dependencies:
+      '@infra/project':
+        specifier: workspace:*
+        version: link:../../../infra/packages/project
+      '@infra/service-verdaccio':
+        specifier: workspace:*
+        version: link:../../../infra/services/verdaccio/service
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../../infra/rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  clusters/foundation/cluster:
+    dependencies:
+      '@infra/cluster':
+        specifier: workspace:*
+        version: link:../../../infra/packages/cluster
+      '@infra/core':
+        specifier: workspace:*
+        version: link:../../../infra/packages/core
+      '@infra/service-verdaccio':
+        specifier: workspace:*
+        version: link:../../../infra/services/verdaccio/service
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../../infra/rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  clusters/guildmaster/cluster:
+    dependencies:
+      '@guildmaster/project':
+        specifier: workspace:*
+        version: link:../project
+      '@infra/cluster':
+        specifier: workspace:*
+        version: link:../../../infra/packages/cluster
+      '@infra/project':
+        specifier: workspace:*
+        version: link:../../../infra/packages/project
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../../infra/rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  clusters/guildmaster/project:
+    dependencies:
+      '@infra/project':
+        specifier: workspace:*
+        version: link:../../../infra/packages/project
+      '@infra/service-verdaccio':
+        specifier: workspace:*
+        version: link:../../../infra/services/verdaccio/service
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../../infra/rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  infra/packages/cluster:
+    dependencies:
+      '@infra/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../../rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   infra/packages/core:
     devDependencies:
       '@infra/node-package-rig':

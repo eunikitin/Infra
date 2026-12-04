@@ -1,4 +1,7 @@
 packages:
+  - clusters/*/cluster
+  - clusters/*/project
+  - infra/packages/cluster
   - infra/packages/core
   - infra/packages/docker
   - infra/packages/fs
