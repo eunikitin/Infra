@@ -1,4 +1,4 @@
-import type { Cluster } from '@infra/cluster'
+import type { ClusterCompositionEntry } from '@infra/cluster'
 import { join } from 'node:path'
 import { cluster as fateMysteryCluster } from '@fatemystery/cluster'
 import { cluster as foundationCluster } from '@foundation/cluster'
@@ -7,10 +7,7 @@ import { ROOT_PATH } from '@infra/core'
 
 const clustersPath = join(ROOT_PATH, 'clusters')
 
-export const clusters: readonly {
-  readonly cluster: Cluster
-  readonly rootPath: string
-}[] = [
+export const clusters: readonly ClusterCompositionEntry[] = [
   {
     cluster: foundationCluster,
     rootPath: join(clustersPath, 'foundation'),

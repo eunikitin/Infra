@@ -2,8 +2,8 @@ import { join, resolve } from 'node:path'
 
 export const ROOT_PATH = resolve(import.meta.dirname, '../../../../')
 
-export function getInfraPath(rootPath: string): string {
-  return join(rootPath, 'infra')
+export function getInfraPath(infrastructureRootPath: string): string {
+  return join(infrastructureRootPath, 'infra')
 }
 
 export function getDataPath(rootPath: string): string {
@@ -29,8 +29,8 @@ export function getLogsPath(rootPath: string): string {
   return join(rootPath, 'logs')
 }
 
-export function getComposePath(rootPath: string): string {
-  return join(getInfraPath(rootPath), 'compose', 'compose.yaml')
+export function getComposePath(infrastructureRootPath: string): string {
+  return join(getInfraPath(infrastructureRootPath), 'compose', 'compose.yaml')
 }
 
 // eslint-disable-next-line ts/explicit-function-return-type

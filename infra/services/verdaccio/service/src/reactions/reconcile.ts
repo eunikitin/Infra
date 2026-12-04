@@ -14,7 +14,7 @@ export function createReconcileReaction(
     requiresConfirmation: false,
     backup: { type: 'none' },
     apply: async () => {
-      if (await fileSha256(getConfigYamlPath(context.rootPath), context.signal) !== configSha256) {
+      if (await fileSha256(getConfigYamlPath(context), context.signal) !== configSha256) {
         throw new Error('Published Verdaccio config.yaml does not match the prepared configuration.')
       }
 

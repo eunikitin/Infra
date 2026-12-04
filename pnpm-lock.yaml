@@ -505,15 +505,15 @@ importers:
 
   infra/packages/orchestration:
     dependencies:
+      '@infra/cluster':
+        specifier: workspace:*
+        version: link:../cluster
       '@infra/core':
         specifier: workspace:*
         version: link:../core
       '@infra/lock':
         specifier: workspace:*
         version: link:../lock
-      '@infra/service-verdaccio':
-        specifier: workspace:*
-        version: link:../../services/verdaccio/service
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*

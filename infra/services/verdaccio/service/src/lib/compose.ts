@@ -4,7 +4,8 @@ import { stat } from 'node:fs/promises'
 import process from 'node:process'
 import { getComposePath, UnexpectedContainerCountError } from '@infra/core'
 import { getComposeContainers, inspectContainers } from '@infra/docker'
-import { getStoragePath } from '../paths'
+import { sha256 } from '@infra/fs'
+import { getConfigYamlPath, getHtpasswdPath, getStoragePath } from '../paths'
 import { storageOwner } from './storage'
 
 export async function composeEnvironment(
@@ -13,7 +14,7 @@ export async function composeEnvironment(
 ): Promise<NodeJS.ProcessEnv> {
   const environment: NodeJS.ProcessEnv = { INFRA_VERDACCIO_CONFIG_SHA256: configSha256 }
   if (process.platform !== 'win32') {
-    const storage = await stat(getStoragePath(context.rootPath)).catch((error: NodeJS.ErrnoException) => {
+    const storage = await stat(getStoragePath(context)).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') {
         throw error
       }
@@ -31,14 +32,19 @@ export function verdaccioComposeOptions(
   context: OperationContext,
   environment?: NodeJS.ProcessEnv,
 ): ComposeOptions {
+  const storagePath = getStoragePath(context)
   return {
     cwd: context.rootPath,
     signal: context.signal,
-    composeFile: getComposePath(context.rootPath),
+    composeFile: getComposePath(context.infrastructureRootPath),
     profile: 'verdaccio',
     environment: {
       ...environment,
+      COMPOSE_PROJECT_NAME: `verdaccio-${sha256(storagePath).slice(0, 16)}`,
       COMPOSE_REMOVE_ORPHANS: 'false',
+      INFRA_VERDACCIO_CONFIG_PATH: getConfigYamlPath(context),
+      INFRA_VERDACCIO_STORAGE_PATH: storagePath,
+      INFRA_VERDACCIO_HTPASSWD_PATH: getHtpasswdPath(context),
     },
   }
 }

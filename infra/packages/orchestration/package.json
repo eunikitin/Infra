@@ -22,9 +22,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@infra/cluster": "workspace:*",
     "@infra/core": "workspace:*",
-    "@infra/lock": "workspace:*",
-    "@infra/service-verdaccio": "workspace:*"
+    "@infra/lock": "workspace:*"
   },
   "devDependencies": {
     "@infra/node-package-rig": "workspace:*",

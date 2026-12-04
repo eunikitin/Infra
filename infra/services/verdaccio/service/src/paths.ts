@@ -1,23 +1,21 @@
+import type { OperationContext } from '@infra/core'
 import { join, resolve } from 'node:path'
 import { resolveServicePaths } from '@infra/core'
 
-export const {
-  getDataPath,
-  getEnvironmentPath,
-  getSecretsPath,
-  getLogsPath,
-} = resolveServicePaths('verdaccio')
-
-export function getStoragePath(rootPath: string): string {
-  return join(getDataPath(rootPath), 'storage')
+function getDataPath({ rootPath, serviceName }: OperationContext): string {
+  return resolveServicePaths(serviceName).getDataPath(rootPath)
 }
 
-export function getHtpasswdPath(rootPath: string): string {
-  return join(getDataPath(rootPath), 'htpasswd')
+export function getStoragePath(context: OperationContext): string {
+  return join(getDataPath(context), 'storage')
 }
 
-export function getConfigYamlPath(rootPath: string): string {
-  return join(getEnvironmentPath(rootPath), 'config.yaml')
+export function getHtpasswdPath(context: OperationContext): string {
+  return join(getDataPath(context), 'htpasswd')
+}
+
+export function getConfigYamlPath({ rootPath, serviceName }: OperationContext): string {
+  return join(resolveServicePaths(serviceName).getEnvironmentPath(rootPath), 'config.yaml')
 }
 
 export const PACKAGE_PATH = resolve(import.meta.dirname, '..')

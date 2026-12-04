@@ -1,19 +1,14 @@
-import type { CollectedExtension, OperationContext } from '@infra/core'
+import type { GenerateConfigurationOptions, OperationContext } from '@infra/core'
 import { readYamlDocument } from '@infra/yaml'
 import { isMap } from 'yaml'
-import { isScope, parseScope } from '../parsers'
+import { parseScope } from '../parsers'
 import { BASE_CONFIG_YAML_PATH } from '../paths'
-
-export interface GenerateOptions {
-  readonly extensions: readonly CollectedExtension[]
-}
 
 export async function generate(
   context: OperationContext,
-  { extensions }: GenerateOptions,
+  { extensions }: GenerateConfigurationOptions,
 ): Promise<ReadonlyMap<string, string>> {
   const scopes = new Set(extensions
-    .filter(({ extension }) => extension.name === 'verdaccio' && isScope(extension))
     .map(extension => parseScope(extension).name)
     .filter(name => name !== 'infra'),
   )

@@ -1,15 +1,7 @@
-import type { Component, Service } from '@infra/core'
-
-export interface Cluster {
-  readonly name: string
-  readonly components: readonly Component[]
-}
-
-export function makePublic<TService extends Service>(
-  service: TService,
-): Omit<TService, 'public'> & { readonly public: true } {
-  return {
-    ...service,
-    public: true,
-  }
-}
+export { buildDependencyGraph } from './buildDependencyGraph'
+export { makePublic } from './cluster'
+export type { Cluster, ClusterCompositionEntry } from './cluster'
+export { collectRequirements } from './collectRequirements'
+export { collectServices } from './collectServices'
+export type { ServiceInstance } from './collectServices'
+export { resolveService } from './resolveService'

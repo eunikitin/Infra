@@ -10,7 +10,7 @@ export function isScope(extension: Extension): boolean {
 }
 
 export function parseScope(collected: CollectedExtension): ScopeConfig {
-  const { source, extension } = collected
+  const { source, sourceCluster, extension } = collected
   if (!isScope(extension)) {
     throw new UnsupportedExtensionError(collected)
   }
@@ -24,7 +24,7 @@ export function parseScope(collected: CollectedExtension): ScopeConfig {
     || !scopeNamePattern.test(config.name)
     || Object.keys(config).some(key => key !== 'name')
   ) {
-    throw new InvalidScopeConfigError(source)
+    throw new InvalidScopeConfigError(`${source}.${sourceCluster}`)
   }
 
   return {

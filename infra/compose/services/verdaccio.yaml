@@ -16,18 +16,18 @@ services:
       - verdaccio-web
     volumes:
       - type: bind
-        source: ../../../environment/verdaccio/config.yaml
+        source: "${INFRA_VERDACCIO_CONFIG_PATH:-../../../environment/verdaccio/config.yaml}"
         target: /verdaccio/conf/config.yaml
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ../../../data/verdaccio/storage
+        source: "${INFRA_VERDACCIO_STORAGE_PATH:-../../../data/verdaccio/storage}"
         target: /verdaccio/storage
         bind:
           create_host_path: false
       - type: bind
-        source: ../../../data/verdaccio/htpasswd
+        source: "${INFRA_VERDACCIO_HTPASSWD_PATH:-../../../data/verdaccio/htpasswd}"
         target: /verdaccio/auth/htpasswd
         read_only: true
         bind:

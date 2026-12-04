@@ -6,5 +6,6 @@ export interface Extension<TConfig = unknown> {
 
 export interface CollectedExtension {
   readonly source: string
+  readonly sourceCluster: string
   readonly extension: Extension
 }

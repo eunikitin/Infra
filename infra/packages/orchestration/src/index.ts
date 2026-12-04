@@ -1,4 +1,5 @@
 export { applyConfigurationPlan } from './applyConfigurationPlan'
 export { generateConfigurationPlan } from './generateConfigurationPlan'
 export type { ConfigurationPlan } from './generateConfigurationPlan'
+export type { OrchestrationContext } from './resolveConfigurationTarget'
 export { sync } from './sync'

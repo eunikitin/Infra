@@ -1,4 +1,4 @@
-import type { ConfigurationChangeReaction, ConfigurationChanges, OperationContext } from '@infra/core'
+import type { ConfigurationChangeReaction, ConfigurationReactionOptions, OperationContext } from '@infra/core'
 import { createReconcileReaction } from '../reactions'
 import { getActualState, getDesiredState, matchesDesiredState } from '../state'
 
@@ -9,7 +9,7 @@ export interface VerdaccioConfigurationChangeReaction extends ConfigurationChang
 
 export async function getConfigurationChangeReaction(
   context: OperationContext,
-  { changes }: { readonly changes: ConfigurationChanges },
+  { changes }: ConfigurationReactionOptions,
 ): Promise<VerdaccioConfigurationChangeReaction> {
   const [desired, actual] = await Promise.all([
     getDesiredState(context, changes),
