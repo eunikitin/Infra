@@ -1,11 +1,11 @@
-export interface Extension<TConfig = unknown> {
+export interface Resource<TConfig = unknown> {
   readonly name: string
   readonly type: string
   readonly config: TConfig
 }
 
-export interface CollectedExtension {
+export interface CollectedResource {
   readonly source: string
   readonly sourceCluster: string
-  readonly extension: Extension
+  readonly resource: Resource
 }

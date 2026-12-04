@@ -26,9 +26,9 @@ export async function generateConfigurationPlan(
 }
 
 export async function prepareConfigurationPlan(
-  { address, context, configuration, extensions }: ConfigurationTarget,
+  { address, context, configuration, resources }: ConfigurationTarget,
 ): Promise<ConfigurationPlan> {
-  const files = await configuration.generate(context, { extensions })
+  const files = await configuration.generate(context, { resources })
   const { getEnvironmentPath } = resolveServicePaths(context.serviceName)
   const changes = await compareConfiguration(getEnvironmentPath(context.rootPath), files, context.signal)
   const reaction = await configuration.getConfigurationChangeReaction(context, { changes })

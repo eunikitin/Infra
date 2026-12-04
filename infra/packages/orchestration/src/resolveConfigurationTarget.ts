@@ -1,5 +1,5 @@
 import type { ClusterCompositionEntry } from '@infra/cluster'
-import type { CollectedExtension, ConfigurationApi, OperationContext } from '@infra/core'
+import type { CollectedResource, ConfigurationApi, OperationContext } from '@infra/core'
 import { isAbsolute } from 'node:path'
 import { collectRequirements, collectServices } from '@infra/cluster'
 
@@ -9,7 +9,7 @@ export interface ConfigurationTarget {
   readonly address: string
   readonly context: OperationContext
   readonly configuration: ConfigurationApi
-  readonly extensions: readonly CollectedExtension[]
+  readonly resources: readonly CollectedResource[]
 }
 
 export function resolveConfigurationTarget(
@@ -37,8 +37,8 @@ export function resolveConfigurationTarget(
     throw new Error('An absolute root is required for the shared infrastructure definitions.')
   }
 
-  const extensions = collectRequirements(clusters).get(instance.address)
-  if (!extensions) {
+  const resources = collectRequirements(clusters).get(instance.address)
+  if (!resources) {
     throw new Error(`Missing requirements group for service "${instance.address}".`)
   }
 
@@ -50,6 +50,6 @@ export function resolveConfigurationTarget(
       serviceName: instance.service.name,
     },
     configuration,
-    extensions,
+    resources,
   }
 }

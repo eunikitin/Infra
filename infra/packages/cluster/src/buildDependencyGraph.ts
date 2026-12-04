@@ -1,10 +1,10 @@
-import type { CollectedExtension } from '@infra/core'
+import type { CollectedResource } from '@infra/core'
 import type { Cluster } from './cluster'
 import { collectServices } from './collectServices'
 
 export function buildDependencyGraph(
   clusters: readonly Cluster[],
-  requirements: ReadonlyMap<string, readonly CollectedExtension[]>,
+  requirements: ReadonlyMap<string, readonly CollectedResource[]>,
 ): Map<string, Set<string>> {
   const services = collectServices(clusters)
   const graph = new Map<string, Set<string>>()

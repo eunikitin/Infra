@@ -9,18 +9,18 @@
 ## [ ] 1. Общие пакеты и подготовка перехода
 
 - [x] Подготовить структуру workspace для новой реализации. Сервисные пакеты размещаются в `infra/services/<service>/service/`; прежние `automation/` сохраняются, но после переключения не участвуют в новой сборке.
-- [x] Реализовать общие типы `Component`, `Extension`, `CollectedExtension`, `OperationContext`, `ServiceReaction` и `BackupRequirement`.
-- [x] Реализовать сбор расширений, проверку имён компонентов и построение графа зависимостей.
-- [x] Использовать локальное имя экземпляра сервиса как адрес получателя расширения в однокластерной модели.
+- [x] Реализовать общие типы `Component`, `Resource`, `CollectedResource`, `OperationContext`, `ServiceReaction` и `BackupRequirement`.
+- [x] Реализовать сбор требований, проверку имён компонентов и построение графа зависимостей.
+- [x] Использовать локальное имя экземпляра сервиса как адрес получателя декларации в однокластерной модели.
 
-**Результат** — новые пакеты собираются, а расширения нескольких компонентов распределяются по сервисам с сохранением сведений о происхождении.
+**Результат** — новые пакеты собираются, а декларации ресурсов нескольких компонентов распределяются по сервисам с сохранением сведений о происхождении.
 
 Документы: [[product/infra/services/Сервисный пакет|Сервисный пакет]], [[product/infra/components/Сбор требований|Сбор требований]], [[product/infra/components/Граф зависимостей|Граф зависимостей]], [[product/infra/services/Контекст операции|Контекст операции]], [[product/infra/services/Реакции сервисов|Реакции сервисов]].
 
 ## [ ] 2. Первый сервис — Verdaccio
 
 - [x] Создать `@infra/service-verdaccio` в `infra/services/verdaccio/service/`.
-- [x] Реализовать Declaration API для scope, генерацию config.yaml из исходной конфигурации и собранных расширений.
+- [x] Реализовать Declaration API для scope и генерацию config.yaml из исходной конфигурации и собранных деклараций scope.
 - [x] Реализовать сравнение конфигураций, получение реакции и применение через штатный механизм Verdaccio.
 - [x] Подготовить операции запуска и проверки работоспособности.
 - [x] Разделить Configuration API (`generate`, `getConfigurationChangeReaction`) и Operations API Verdaccio; вынести сравнение файлов в общий инструмент Infra, скрыть детали реализации операций в `lib/`.
@@ -28,7 +28,7 @@
 
 **Результат:** из TypeScript-деклараций формируется рабочий реестр с необходимыми scope. Изменение правил не удаляет опубликованные пакеты.
 
-Документы: [[product/infra/services/Declaration API|Declaration API]], [[product/infra/services/Configuration API|Configuration API]], [[product/infra/services/Operations API|Operations API]], [[product/infra/services/Композиция расширений|Композиция расширений]], [[infra/services/verdaccio/SERVICE|Verdaccio]].
+См. [[product/infra/services/Declaration API|Declaration API]], [[product/infra/services/Configuration API|Configuration API]], [[product/infra/services/Operations API|Operations API]], [[product/infra/services/Композиция ресурсов|Композиция ресурсов]] и [[infra/services/verdaccio/SERVICE|Verdaccio]].
 
 ## [ ] 3. Управление конфигурацией и оркестрация
 

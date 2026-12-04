@@ -1,10 +1,10 @@
 import type { ConfigurationChanges } from './compareConfiguration'
 import type { OperationContext } from './context'
-import type { CollectedExtension } from './extensions'
 import type { ConfigurationChangeReaction } from './reactions'
+import type { CollectedResource } from './resources'
 
 export interface GenerateConfigurationOptions {
-  readonly extensions: readonly CollectedExtension[]
+  readonly resources: readonly CollectedResource[]
 }
 
 export interface ConfigurationReactionOptions {

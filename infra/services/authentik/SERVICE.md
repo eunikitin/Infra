@@ -6,7 +6,7 @@ Authentik — централизованный сервис управления
 
 | Компонент | Назначение |
 | --- | --- |
-| `@infra/service-authentik` | TypeScript API расширений и операций |
+| `@infra/service-authentik` | TypeScript API деклараций ресурсов и операций |
 | `automation/configuration/` | Базовые настройки, исходные OpenTofu-стеки и lock-файлы |
 | `environment/authentik/` | Вычисленные конфигурации и параметры OpenTofu |
 | authentik | Web/API и embedded outpost |
@@ -22,7 +22,7 @@ Authentik — централизованный сервис управления
 
 ```mermaid
 flowchart TD
-    E["Расширения"] --> G["Generate"]
+    Decl["Декларации ресурсов"] --> G["Generate"]
     B["Базовые настройки"] --> G
     G --> T["OpenTofu-стеки"]
     T --> A["Authentik API"]
@@ -48,9 +48,9 @@ Credentials первичной инициализации сейчас хран�
 
 Используются goauthentik/authentik 2026.8.2 и для OAuth2-провайдера Langfuse дополнительно magodo/restful 0.26.0 с ephemeral_body. State и сохранённые планы зашифрованы. Новая реализация разворачивается с нуля. Перенос ресурсов, IDs, client IDs, секретов, backend schemas и state прежнего dev-окружения не требуется.
 
-## Расширения
+## Ресурсы
 
-API отражает нативную модель Authentik. Самостоятельные переиспользуемые сущности создаются на уровне сервиса; отношения и подчинённые сущности — через объект владельца отношения. Декларации не обращаются к API, не генерируют секреты и не меняют глобальное состояние.
+Declaration API отражает нативную модель Authentik. Самостоятельные ресурсы объявляются функциями сервиса. Отношения и подчинённые ресурсы объявляются методами декларации владельца отношения. Вызовы формируют только декларации. Генерация секретов и настройка Authentik относятся к этапу применения. [[product/infra/services/Declaration API|Declaration API]]
 
 ### User, Group, Role
 
@@ -99,7 +99,7 @@ const policy = authentik.policy({
 
 Типизированные варианты охватывают нативные типы политик, включая expression, password, reputation и другие поддерживаемые Authentik варианты. Конкретные схемы параметров соответствуют типу политики.
 
-Binding декларируется через объект назначения: application, flow, flow-stage binding, source, entitlement и другие нативные цели. Метод возвращает самостоятельное расширение с идентичностью назначения в config и не изменяет объект назначения.
+Binding декларируется через объект назначения, например application, flow, flow-stage binding, source или entitlement. Метод читает идентичность назначения и записывает её в самостоятельную декларацию binding.
 
 ```typescript
 const groupBinding = application.bind({
@@ -174,7 +174,7 @@ oidcSecret — декларация секрета OpenBao с полем clientS
 | SAML | SAML SSO |
 | LDAP | Доступ к каталогу через LDAP |
 | SCIM | Provisioning пользователей и групп |
-| Другие нативные типы | Расширение по модели соответствующего протокола |
+| Другие нативные типы | Декларации по модели соответствующего протокола |
 
 Каждый тип провайдера имеет собственную типизированную конфигурацию. Поддержка конкретных полей проверяется для закреплённой версии провайдера; при отсутствии подходящего ресурса используется управляемый API-адаптер, а не фиктивный Terraform resource.
 
@@ -193,7 +193,7 @@ const application = authentik.application({
   policyEngineMode: 'all',
 })
 
-const applicationBinding = const applicationBinding = application.bind({ group: operators, order: 0 })
+const applicationBinding = application.bind({ group: operators, order: 0 })
 ```
 
 Application определяет slug, имя, primary provider, при необходимости backchannel providers, метаданные и доступ. Подчинённые entitlements декларируются через application и могут иметь свои bindings. Entitlement не заменяет прикладную модель авторизации: приложение должно уметь интерпретировать переданные сведения.
@@ -217,7 +217,7 @@ const proxy = authentik.provider({
 const attachment = authentik.defaults.embeddedOutpost.attach(proxy)
 ```
 
-Предусмотреть authentik.outpost() для декларации отдельного outpost, тип, конфигурацию, service connection при необходимости и метод attach для провайдера. Для существующего embedded outpost используется отдельная декларация расширения его attachments, без повторного создания встроенного объекта.
+Предусмотреть authentik.outpost() для декларации отдельного outpost, тип, конфигурацию, service connection при необходимости и метод attach для провайдера. Для существующего embedded outpost отдельная декларация задаёт только его attachments.
 
 Разные источники могут подключать провайдеры к одному outpost. Генерация объединяет attachments, не заменяя вручную управляемые связи неявно. Управление контейнером отдельного outpost согласуется с Infra, а не запускается из декларации.
 
@@ -241,7 +241,7 @@ const source = authentik.source({
 
 ### Property mapping, Certificate, Brand
 
-Самостоятельные расширения для общей конфигурации:
+Самостоятельные декларации задают общие настройки Authentik.
 
 | Метод | Назначение |
 | --- | --- |
@@ -291,15 +291,15 @@ const application = authentik.application({
   policyEngineMode: 'all',
 })
 
-application.bind({ group: operators, order: 0 })
+const applicationBinding = application.bind({ group: operators, order: 0 })
 
 export default defineProject({
   name: 'FateMystery',
-  extensions: [namespace, kv, oidcSecret, operators, provider, application, applicationBinding],
+  requires: [namespace, kv, oidcSecret, operators, provider, application, applicationBinding],
 })
 ```
 
-Все декларации, включая bindings, flow-stage bindings, entitlements и outpost attachments, передаются явно в плоском extensions. Методы подставляют идентичность родительского ресурса или назначения в config новой декларации, не изменяя родителя. Ссылки не регистрируют и не создают второй экземпляр ресурса. Встроенные и внешние ресурсы разрешаются отдельно от управляемых деклараций. Идентичность ресурса определяется его типом и стабильным логическим ключом (например, slug приложения), а не порядком объявления.
+Компонент явно включает в `requires` нужные декларации, включая bindings, flow-stage bindings, entitlements и outpost attachments. Ссылки задают связи между ресурсами. Встроенные и внешние ресурсы разрешаются отдельно от управляемых. Идентичность управляемого ресурса определяют его вид и стабильный логический ключ, например slug приложения. [[product/infra/components/Требования|Требования]], [[product/infra/services/Композиция ресурсов|Композиция ресурсов]]
 
 При генерации объединяются совместимые декларации и связи, проверяются конфликты, ссылки и граф зависимостей. Стек Authentik не содержит логики конкретных приложений. Интеграции Dagu, LiteLLM и Langfuse переезжают в декларации соответствующих потребителей.
 
@@ -318,7 +318,7 @@ export default defineProject({
 
 ### generate
 
-Собрать полный набор расширений. Валидировать типы, уникальность, ссылки, отношения, параметры протоколов и предполагаемую политику доступа. Развернуть декларации в набор ресурсов OpenTofu, скопировать статические HCL/lock-файлы и сформировать .auto.tfvars.json в environment/authentik/.
+Получить полный набор деклараций ресурсов. Валидировать типы, уникальность, ссылки, отношения, параметры протоколов и предполагаемую политику доступа. Преобразовать декларации в настройки ресурсов OpenTofu, скопировать статические HCL/lock-файлы и сформировать .auto.tfvars.json в environment/authentik/.
 
 Генерация не вызывает API и не получает значения секретов. В config передаются декларации необходимых секретов OpenBao; фактические значения предоставляются только при применении через runtime API. Выбор структуры новых стеков должен обеспечивать устойчивые адреса ресурсов, включая ресурсы разных типов provider, stage и policy.
 

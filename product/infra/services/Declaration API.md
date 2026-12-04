@@ -1,70 +1,22 @@
 # Declaration API
 
-Declaration API — публичные типизированные функции и методы сервиса, создающие [[product/infra/components/Требования|расширения]] для конфигурации. Вызов не изменяет фактическое состояние сервиса.
+Declaration API — публичные типизированные функции и методы сервиса, которые создают декларации ресурсов. Вызов формирует описание ресурса в Infra без обращения к работающему сервису. [[product/infra/Ресурсы|Ресурсы]]
 
 ## Функции декларации
 
-Каждый сервис определяет собственные функции, типы их параметров и деклараций. Публичные функции Declaration API явно указывают возвращаемый тип, совместимый с `Extension`. [Декларация scope в Verdaccio](../../../infra/services/verdaccio/service/src/declarations/scope.ts)
+Каждый сервис определяет параметры своих функций и дополнительные возможности деклараций. Публичные функции явно указывают возвращаемый тип, совместимый с `Resource`. [Declaration API Verdaccio](../../../infra/services/verdaccio/service/src/declarations/scope.ts)
 
 Стандартное имя получателя можно переопределить при создании декларации. Например, проект передаёт адрес `verdaccio.management` при создании scope для общего Verdaccio. Привязку проект получает при инициализации. [[product/infra/clusters/Адресация|Адресация]]
 
 ## Иерархический интерфейс
 
-Декларация может предоставлять методы создания связанных ресурсов. Метод переносит необходимые параметры родительского ресурса в конфигурацию новой декларации.
+Декларация может предоставлять методы для объявления связанных ресурсов. Метод читает адрес получателя и параметры связи из родительской декларации и записывает их только в новый самостоятельный плоский объект.
 
-```typescript
-const namespace = openbao.namespace({ path: 'fatemystery' });
-const kv = namespace.secretsEngine({ path: 'kv', type: 'kv' });
-const credentials = kv.secret({
-    path: 'postgres',
-    fields: { password: openbao.generatePassword({ length: 32 }) },
-});
-```
+Например, в OpenBao метод декларации namespace `fatemystery` объявляет secrets engine `kv` с путём namespace. Метод этого engine объявляет секрет `postgres` с путями namespace и engine. [OpenBao](../../../infra/services/openbao/SERVICE.md)
 
-Результат каждого вызова — отдельный объект. Ниже показаны декларативные части всех трёх объектов, без вспомогательных методов:
-
-```typescript
-// Результат openbao.namespace(...)
-const namespace = {
-    name: 'openbao',
-    type: 'namespace',
-    config: {
-        path: 'fatemystery',
-    },
-};
-
-// Результат namespace.secretsEngine(...)
-const kv = {
-    name: 'openbao',
-    type: 'secretsEngine',
-    config: {
-        namespace: 'fatemystery',
-        path: 'kv',
-        type: 'kv',
-    },
-};
-
-// Результат kv.secret(...)
-const credentials = {
-    name: 'openbao',
-    type: 'secret',
-    config: {
-        namespace: 'fatemystery',
-        engine: 'kv',
-        path: 'postgres',
-        fields: { password: openbao.generatePassword({ length: 32 }) },
-    },
-};
-```
-
-При создании `kv` путь namespace переносится в `config.namespace`. При создании `credentials` переносятся namespace и путь secrets engine. Дочерние декларации наследуют также адрес экземпляра сервиса из родительской декларации. Родительские декларации остаются неизменными.
-
-В этом примере компонент явно добавляет `namespace`, `kv` и `credentials` в `requires`. Уже существующий родительский ресурс можно использовать без повторного объявления. Сервис проверяет необходимые зависимости.
+Когда компоненту нужны все три ресурса, он включает все три декларации в `requires`. Уже существующий родительский ресурс можно использовать без повторного объявления. Сервис проверяет наличие необходимых зависимостей. [[product/infra/components/Требования|Требования]]
 
 ## Ограничения
 
-- Иерархический интерфейс — средство формирования плоских деклараций, а не механизм регистрации или исполнения. Инварианты объектов определены в [[product/infra/components/Требования|контракте расширения]].
-- Декларативные модули не зависят от runtime-операций. Фактические значения секретов не включаются в декларации.
-- Получение фактических значений относится к [[product/infra/services/Resolve API|Resolve API]], изменение состояния — к [[product/infra/services/Operations API|Operations API]].
-
-Примеры иллюстрируют форму API; конкретные функции и типы определяются спецификациями сервисов.
+- Декларативные модули не зависят от runtime-операций и от контекста операции.
+- Фактические значения получают через [[product/infra/services/Resolve API|Resolve API]]. Изменение состояния относится к [[product/infra/services/Operations API|Operations API]].

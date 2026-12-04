@@ -1,2 +1,2 @@
 export * from './UnexpectedContainerCount.error'
-export * from './UnsupportedExtension.error'
+export * from './UnsupportedResource.error'

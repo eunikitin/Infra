@@ -6,10 +6,10 @@ import { BASE_CONFIG_YAML_PATH } from '../paths'
 
 export async function generate(
   context: OperationContext,
-  { extensions }: GenerateConfigurationOptions,
+  { resources }: GenerateConfigurationOptions,
 ): Promise<ReadonlyMap<string, string>> {
-  const scopes = new Set(extensions
-    .map(extension => parseScope(extension).name)
+  const scopes = new Set(resources
+    .map(resource => parseScope(resource).name)
     .filter(name => name !== 'infra'),
   )
 

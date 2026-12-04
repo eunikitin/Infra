@@ -1,6 +1,6 @@
-import type { Extension } from './extensions'
+import type { Resource } from './resources'
 
 export interface Component {
   readonly name: string
-  readonly requires: readonly Extension[]
+  readonly requires: readonly Resource[]
 }

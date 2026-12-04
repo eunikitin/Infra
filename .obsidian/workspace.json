@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "product/ROADMAP.md",
+                "file": "product/infra/Оркестрация.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "ROADMAP"
+              "title": "Оркестрация"
             }
           }
         ]
@@ -190,6 +190,7 @@
   },
   "active": "85d8c15bc726cdbe",
   "lastOpenFiles": [
+    "product/ROADMAP.md",
     "data/opentofu-state/pgdata/18/docker/pg_logical/replorigin_checkpoint.tmp",
     "data/opentofu-state/pgdata/18/docker/base/16384/pg_internal.init",
     "data/opentofu-state/pgdata/18/docker/base/16384/pg_internal.init.42",
@@ -200,9 +201,7 @@
     "data/opentofu-state/pgdata/18/docker/pg_stat/pgstat.tmp",
     "data/opentofu-state/pgdata/18/docker/base/16384/pg_internal.init.57",
     "data/opentofu-state/pgdata/18/docker/global/pg_internal.init.57",
-    "data/dagu/data/scheduler/checkpoint.json.tmp.1098129823",
     "product/infra/configuration/Управление конфигурацией.md",
-    "product/ROADMAP.md",
     "product/infra/services/Configuration API.md",
     "product/infra/services/Сервисный пакет.md",
     "product/infra/services/Сервис.md",
