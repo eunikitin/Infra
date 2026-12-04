@@ -8,5 +8,4 @@ export const cluster: Cluster = {
       verdaccio: 'verdaccio.foundation',
     }),
   ],
-  publicServices: [],
 }
