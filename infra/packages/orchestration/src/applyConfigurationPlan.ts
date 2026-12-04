@@ -2,9 +2,12 @@ import type { OperationContext } from '@infra/core'
 import type { ConfigurationPlan } from './generateConfigurationPlan'
 import { compareConfiguration, publishConfiguration, resolveServicePaths } from '@infra/core'
 
+export type ConfirmConfigurationPlan = (plan: ConfigurationPlan) => boolean | Promise<boolean>
+
 export async function applyConfigurationPlan(
   context: OperationContext,
   plan: ConfigurationPlan,
+  confirm?: ConfirmConfigurationPlan,
 ): Promise<void> {
   context.signal?.throwIfAborted()
 
@@ -15,13 +18,14 @@ export async function applyConfigurationPlan(
   ) {
     throw new Error(`Configuration plan for "${plan.address}" belongs to a different service placement.`)
   }
-  if (plan.reaction.requiresConfirmation) {
-    throw new Error('Configuration plan requires confirmation.')
-  }
   if (plan.reaction.backup.type !== 'none') {
     throw new Error('Configuration plan requires a backup.')
   }
+  if (plan.reaction.requiresConfirmation && (await confirm?.(plan)) !== true) {
+    throw new Error('Configuration plan requires confirmation.')
+  }
 
+  context.signal?.throwIfAborted()
   const { getEnvironmentPath } = resolveServicePaths(context.serviceName)
   const directory = getEnvironmentPath(context.clusterRootPath)
 

@@ -23,6 +23,10 @@
   },
   "dependencies": {
     "@clack/prompts": "catalog:",
+    "@infra/cluster": "workspace:*",
+    "@infra/core": "workspace:*",
+    "@infra/entry": "workspace:*",
+    "@infra/orchestration": "workspace:*",
     "commander": "catalog:"
   },
   "devDependencies": {

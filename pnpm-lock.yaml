@@ -641,6 +641,18 @@ importers:
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.9.0
+      '@infra/cluster':
+        specifier: workspace:*
+        version: link:../../infra/packages/cluster
+      '@infra/core':
+        specifier: workspace:*
+        version: link:../../infra/packages/core
+      '@infra/entry':
+        specifier: workspace:*
+        version: link:../../infra/entry
+      '@infra/orchestration':
+        specifier: workspace:*
+        version: link:../../infra/packages/orchestration
       commander:
         specifier: 'catalog:'
         version: 15.1.0
