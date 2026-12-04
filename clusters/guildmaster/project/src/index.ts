@@ -8,7 +8,7 @@ export interface GuildMasterOptions {
 export function createGuildMaster(options: GuildMasterOptions): Project {
   return {
     name: 'guildmaster',
-    extensions: [
+    requires: [
       scope(
         { name: '@guildmaster' },
         options.verdaccio,

@@ -8,7 +8,7 @@ export interface FateMysteryOptions {
 export function createFateMystery(options: FateMysteryOptions): Project {
   return {
     name: 'fatemystery',
-    extensions: [
+    requires: [
       scope(
         { name: '@fatemystery' },
         options.verdaccio,

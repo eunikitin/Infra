@@ -23,8 +23,7 @@
   },
   "dependencies": {
     "@fatemystery/project": "workspace:*",
-    "@infra/cluster": "workspace:*",
-    "@infra/project": "workspace:*"
+    "@infra/cluster": "workspace:*"
   },
   "devDependencies": {
     "@infra/node-package-rig": "workspace:*",

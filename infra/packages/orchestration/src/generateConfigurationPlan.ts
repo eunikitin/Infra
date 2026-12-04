@@ -1,4 +1,4 @@
-import type { ConfigurationChanges, ExtensionSource, OperationContext } from '@infra/core'
+import type { Component, ConfigurationChanges, OperationContext } from '@infra/core'
 import { collectExtensions, compareConfiguration, resolveServicePaths } from '@infra/core'
 import * as verdaccio from '@infra/service-verdaccio'
 
@@ -12,10 +12,10 @@ export interface ConfigurationPlan {
 
 export async function generateConfigurationPlan(
   context: OperationContext,
-  consumers: readonly ExtensionSource[],
+  components: readonly Component[],
 ): Promise<ConfigurationPlan> {
   const service = 'verdaccio'
-  const extensions = collectExtensions(consumers).get(service) ?? []
+  const extensions = collectExtensions(components).get(service) ?? []
   const files = await verdaccio.generate(context, { extensions })
   const { getEnvironmentPath } = resolveServicePaths(service)
   const changes = await compareConfiguration(getEnvironmentPath(context.rootPath), files, context.signal)

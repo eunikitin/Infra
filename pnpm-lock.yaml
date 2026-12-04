@@ -229,9 +229,6 @@ importers:
       '@infra/cluster':
         specifier: workspace:*
         version: link:../../../infra/packages/cluster
-      '@infra/project':
-        specifier: workspace:*
-        version: link:../../../infra/packages/project
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*
@@ -279,9 +276,6 @@ importers:
       '@infra/cluster':
         specifier: workspace:*
         version: link:../../../infra/packages/cluster
-      '@infra/core':
-        specifier: workspace:*
-        version: link:../../../infra/packages/core
       '@infra/service-verdaccio':
         specifier: workspace:*
         version: link:../../../infra/services/verdaccio/service
@@ -310,9 +304,6 @@ importers:
       '@infra/cluster':
         specifier: workspace:*
         version: link:../../../infra/packages/cluster
-      '@infra/project':
-        specifier: workspace:*
-        version: link:../../../infra/packages/project
     devDependencies:
       '@infra/node-package-rig':
         specifier: workspace:*

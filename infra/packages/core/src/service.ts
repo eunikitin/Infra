@@ -1,3 +1,5 @@
-import type { ExtensionSource } from './extensions'
+import type { Component } from './component'
 
-export interface Service extends ExtensionSource {}
+export interface Service extends Component {
+  readonly kind: 'service'
+}

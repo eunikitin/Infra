@@ -6,7 +6,8 @@ export interface VerdaccioOptions {
 
 export function createVerdaccio({ name }: VerdaccioOptions): Service {
   return {
+    kind: 'service',
     name,
-    extensions: [],
+    requires: [],
   }
 }

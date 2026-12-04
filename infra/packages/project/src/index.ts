@@ -1,3 +1,3 @@
-import type { ExtensionSource } from '@infra/core'
+import type { Component } from '@infra/core'
 
-export interface Project extends ExtensionSource {}
+export interface Project extends Component {}

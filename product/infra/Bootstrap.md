@@ -6,78 +6,25 @@
 
 ## Управляющий сценарий
 
-Пример последовательности для базовых сервисов, Authentik, Langfuse и LiteLLM:
+Bootstrap собирает требования всех компонентов в области управления. Управляющий интерфейс передаёт способ получения стартовых секретов и подтверждения планов. [[product/infra/components/Сбор требований|Сбор требований]]
 
-```typescript
-interface BootstrapOptions {
-    consumers: readonly ExtensionSource[];
-    requestSecret: (request: SecretRequest) => Promise<string>;
-    confirmPlan: (plan: ConfigurationPlan) => Promise<boolean>;
-}
+### Пример запуска кластера с Authentik, Langfuse и LiteLLM
 
-async function bootstrap(
-    context: OperationContext,
-    options: BootstrapOptions,
-): Promise<void> {
-    const extensions = collectExtensions(options.consumers);
+1. Подготовить конфигурацию, необходимую для запуска контейнеров.
+2. Подготовить backend OpenTofu, запустить, инициализировать и распечатать OpenBao.
+3. Применить адресованные OpenBao расширения и подготовить PKI.
+4. Подготовить Nginx и Authentik. После запуска Authentik применить адресованные ему расширения.
+5. Подготовить Langfuse и LiteLLM и выполнить общую синхронизацию по полному составу компонентов.
 
-    // Генерация файлов, необходимых для запуска контейнеров.
-    await prepareStartupConfiguration(context, {
-        extensions,
-        confirmPlan: options.confirmPlan,
-    });
-
-    await opentofuState.bootstrap(context, {
-        requestSecret: options.requestSecret,
-    });
-
-    await openbao.start(context);
-    await openbao.initialize(context);
-    await openbao.unseal(context, {
-        requestSecret: options.requestSecret,
-    });
-
-    // API OpenBao и backend OpenTofu теперь доступны.
-    await syncService(context, openbao, {
-        extensions: extensions.get('openbao') ?? [],
-        confirmPlan: options.confirmPlan,
-    });
-
-    await openbao.bootstrapPKI(context, {
-        requestSecret: options.requestSecret,
-    });
-
-    await nginx.bootstrap(context);
-    await authentik.bootstrap(context, {
-        confirmPlan: options.confirmPlan,
-    });
-
-    await syncService(context, authentik, {
-        extensions: extensions.get('authentik') ?? [],
-        confirmPlan: options.confirmPlan,
-    });
-
-    await langfuse.bootstrap(context, {
-        confirmPlan: options.confirmPlan,
-    });
-    await litellm.bootstrap(context, {
-        confirmPlan: options.confirmPlan,
-    });
-
-    // После запуска сервисов проверяем весь набор ресурсов.
-    await sync(context, options.consumers, options.confirmPlan);
-}
-```
-
-Сигнатуры предварительные. Это пример части bootstrap, а не обязательный список сервисов и не окончательный порядок для всех потребителей. Подключённые сервисы и их зависимости определяются согласно [[product/infra/Оркестрация|оркестрации]].
+Фактический набор операций и их порядок зависят от состава кластера и его зависимостей. [[product/infra/Оркестрация|Оркестрация]]
 
 ## Подготовка конфигурации
 
-`prepareStartupConfiguration` вызывает генераторы с полным набором расширений и проверяет файлы до публикации. Например, OpenBao нужны исходные настройки Raft, а Verdaccio — config.yaml.
+При подготовке стартовой конфигурации генераторы получают полный набор расширений для каждого сервиса. Управляющий сценарий проверяет файлы до публикации. Например, OpenBao нужны исходные настройки Raft, а Verdaccio — config.yaml.
 
 При чистом развёртывании публикуются отсутствующие файлы, необходимые для запуска. Для существующей установки изменения действующих файлов проходят обычный процесс применения с подтверждением и резервированием при необходимости. Нельзя перезаписывать конфигурацию работающего сервиса только ради bootstrap.
 
-`syncService` использует те же генерацию, сравнение, реакции и применение, что и общий [[product/infra/configuration/Управление конфигурацией|sync]]. Отличается область выполнения: ресурсы конкретного сервиса применяются сразу после готовности его API, если от них зависит запуск других сервисов.
+Синхронизация одного сервиса использует те же этапы генерации, сравнения, подготовки реакции и применения, что и общий `sync`. Ресурсы сервиса применяются сразу после готовности его API, если от них зависит запуск других сервисов. [[product/infra/configuration/Управление конфигурацией|Управление конфигурацией]]
 
 Например, перед запуском Authentik необходимо создать его секреты в OpenBao. Перед настройкой OIDC-клиентов требуется запустить Authentik. Подготовить все планы OpenTofu до запуска всех сервисов невозможно.
 

@@ -1,11 +1,12 @@
-import type { CollectedExtension, ExtensionSource } from './extensions'
+import type { Component } from './component'
+import type { CollectedExtension } from './extensions'
 
 export function buildDependencyGraph(
-  sources: readonly ExtensionSource[],
+  components: readonly Component[],
   extensions: ReadonlyMap<string, readonly CollectedExtension[]>,
 ): Map<string, Set<string>> {
   const graph = new Map<string, Set<string>>()
-  for (const { name } of sources) {
+  for (const { name } of components) {
     graph.set(name, new Set<string>())
   }
 

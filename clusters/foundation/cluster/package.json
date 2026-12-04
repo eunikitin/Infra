@@ -23,7 +23,6 @@
   },
   "dependencies": {
     "@infra/cluster": "workspace:*",
-    "@infra/core": "workspace:*",
     "@infra/service-verdaccio": "workspace:*"
   },
   "devDependencies": {
