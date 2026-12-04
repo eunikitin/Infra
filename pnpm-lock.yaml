@@ -355,6 +355,40 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  infra/entry:
+    dependencies:
+      '@fatemystery/cluster':
+        specifier: workspace:*
+        version: link:../../clusters/fatemystery/cluster
+      '@foundation/cluster':
+        specifier: workspace:*
+        version: link:../../clusters/foundation/cluster
+      '@guildmaster/cluster':
+        specifier: workspace:*
+        version: link:../../clusters/guildmaster/cluster
+      '@infra/cluster':
+        specifier: workspace:*
+        version: link:../packages/cluster
+      '@infra/core':
+        specifier: workspace:*
+        version: link:../packages/core
+    devDependencies:
+      '@infra/node-package-rig':
+        specifier: workspace:*
+        version: link:../rigs/node-package-rig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(supports-color@7.2.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   infra/packages/cluster:
     dependencies:
       '@infra/core':
